@@ -122,6 +122,12 @@ flowchart LR
 
 Changes from the MVP: a real database (see 07), scheduled data ingestion, a tile server for rasters, and user uploads processed in background jobs.
 
+### Proposed Extensions (Phases 3–4, Unvalidated Scope)
+- **Auth Service:** Role-based access (`Citizen`, `Researcher`, `Environmental Agency`, `Administrator`), decoupled from the Public/Technical UI mode.
+- **TerraScan Pipeline:** Photo upload → EXIF/GPS extraction + user confirmation → visual screening + location-based module lookup → evidence-aware report.
+- **3D GIS & Motion Layer:** MapLibre/Deck.gl 3D terrain & boundaries, Framer Motion transitions, and selective Three.js scenes.
+- **Live Intelligence:** WebSocket channel for long-running ingestion/processing status updates.
+
 ## 8. Security (MVP level)
 - Read-only public API. No user data is stored.
 - CORS restricted to the frontend's domain.

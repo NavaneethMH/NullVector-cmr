@@ -32,6 +32,10 @@
 | Automated satellite search | STAC API / EODAG, or Google Earth Engine |
 | Land-cover classification | scikit-learn Random Forest; later PyTorch/TorchGeo |
 | Background jobs | A task queue (e.g. Celery or RQ) |
+| Authentication (Proposed Ph 3–4) | FastAPI OAuth2 / JWT (kept separate from Public/Technical display mode) |
+| 3D GIS (Proposed Ph 3–4) | MapLibre GL JS / Deck.gl |
+| Motion & WebGL (Proposed Ph 4) | Framer Motion, Three.js (selective) |
+| Live updates (Proposed Ph 4) | FastAPI WebSockets + scheduled jobs |
 
 ## 2. Technical requirements
 

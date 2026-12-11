@@ -7,6 +7,8 @@ const NAV = [
   { to: '/methanemap', label: 'MethaneMap' },
   { to: '/mineregen', label: 'MineRegen' },
   { to: '/optimise', label: 'Optimise' },
+  { to: '/terrascan', label: 'TerraScan' },
+  { to: '/map3d', label: '3D GIS' },
   { to: '/about', label: 'About' },
 ]
 

@@ -1,20 +1,20 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 3 — Pilot Implementation (code & schema ready; external partner/DB pending)
+- **Current phase**: Phase 3 — Pilot Implementation & Approved Extensions (completed)
 - **Next permitted phase**: Phase 4 — Scale-up (awaiting user approval)
 - **Latest pushed branch**: `main`
-- **Latest commit hash**: pending Phase 3 commit
-- **Deployment status**: Local MVP + Phase 2 & 3 verified
+- **Latest commit hash**: pending Phase 3 extensions commit
+- **Deployment status**: Local MVP + Phase 2 & 3 extensions verified
 
-## Completed Tasks (Phase 3)
-- Added SQLAlchemy + GeoAlchemy2 ORM models (`backend/app/db/models.py`) and PostGIS migration DDL (`backend/app/db/migrations/001_initial_postgis.sql`)
-- Added STAC ingestion interface & credential checks (`backend/app/ingestion/stac_ingest.py`)
-- Added Phase 3 tests (`backend/tests/test_phase3.py`)
-- Created `docs/PILOT-PLAN.md`
+## Completed Tasks (Phase 3 Extensions)
+- **Authentication**: Supabase JWT verification (`backend/app/auth/supabase_auth.py`) with `citizen`, `researcher`, `agency`, `admin` roles, decoupled from Public/Technical mode (`frontend/src/context/AuthContext.tsx`)
+- **TerraScan**: Photo upload, location confirmation, visual screening & nearest-site report (`backend/app/routes/terrascan.py`, `frontend/src/pages/TerraScan.tsx`)
+- **Budget Analysis**: Module-wise expenditure & utilisation % in `backend/app/analysis/optimiser.py`
+- **Basic 3D GIS**: MapLibre GL JS 3D boundary view (`frontend/src/pages/Map3D.tsx`), preserving all 2D Leaflet maps
 
-## Test Results (Phase 3)
-- `backend`: `pytest -q` -> 21 passed
-- `frontend`: `npm run build` -> passed
+## Test Results
+- `backend`: `pytest -q` -> 25 passed
+- `frontend`: `npm run build` (`tsc -b && vite build`) -> passed
 
 ## Blockers
-- Live PostgreSQL/PostGIS instance, Copernicus/GEE credentials, and external pilot partner outreach are not available in this environment.
+- Live PostgreSQL/PostGIS, Supabase project credentials, Copernicus/GEE credentials, and external pilot partner outreach are not configured in this environment.

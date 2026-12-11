@@ -83,6 +83,12 @@ Hour-by-hour plan: `hackathon/team-tasks.md`. Demo: `hackathon/demo-script.md`.
 | Field verification: lab tests at a few wells flagged by the system | The first real accuracy evidence |
 | Use the partner's real intervention costs in the optimiser | Removes the biggest weakness |
 
+### Proposed Phase 3 Extensions (Unvalidated Scope)
+- **Pilot Authentication:** Role-based accounts (`Citizen`, `Researcher`, `Environmental Agency`, `Administrator`), kept separate from the Public/Technical display-mode toggle.
+- **TerraScan (Initial):** Photo upload/capture, GPS/EXIF extraction with mandatory user location confirmation, initial image-based environmental screening, location-based environmental data retrieval, and evidence-aware report generation. *(Note: photographs cannot measure methane or groundwater chemistry.)*
+- **Budget Analysis:** Detailed cost breakdowns, module-wise allocations, and budget utilisation views.
+- **3D GIS (Prototype):** Basic 3D terrain, satellite overlays, and boundary visualisation.
+
 **Exit criteria:** the partner has used the prioritisation output in at least one real planning discussion.
 
 ## Phase 4 — Scale-up (3+ months, only if the pilot succeeds)
@@ -92,6 +98,13 @@ Hour-by-hour plan: `hackathon/team-tasks.md`. Demo: `hackathon/demo-script.md`.
 - Higher-resolution methane data sources, if accessible
 - User accounts for agencies; saved scenarios
 - Revisit the business model with pilot evidence (doc 04)
+
+### Proposed Phase 4 Extensions (Unvalidated Scope)
+- **Full Role-Based Accounts:** Complete multi-tenant agency/researcher/citizen workflows.
+- **TerraScan (Advanced):** Expanded image-screening models with strict evidence-class labelling.
+- **Expanded 3D GIS:** Interactive 3D spatial visualisation across multiple regions.
+- **Motion UI & Advanced Web Experiences:** Framer Motion micro-interactions, transitions, scroll-driven storytelling, and selective WebGL/Three.js graphics.
+- **Live Intelligence & Saved Scenarios:** Scheduled data refresh, WebSocket processing updates, and saved budget/intervention scenarios.
 
 ## Decision points (where to stop or change direction)
 

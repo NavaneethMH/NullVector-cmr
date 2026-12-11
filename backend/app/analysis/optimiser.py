@@ -85,12 +85,24 @@ def allocate_interventions(
     if not selected:
         message = "No intervention fits this budget."
 
+    module_breakdown: Dict[str, Dict[str, Any]] = {}
+    for it in selected:
+        m = it["module"]
+        if m not in module_breakdown:
+            module_breakdown[m] = {"count": 0, "cost_inr": 0}
+        module_breakdown[m]["count"] += 1
+        module_breakdown[m]["cost_inr"] += it["cost_inr"]
+
+    utilisation_pct = round((total_cost / budget) * 100, 1) if budget > 0 else 0.0
+
     return {
         "budget": budget,
         "total_cost": total_cost,
         "remaining_budget": remaining_budget,
+        "utilisation_pct": utilisation_pct,
         "total_score": round(sum(i["score"] for i in selected), 3),
         "normalised_weights": norm_w,
+        "module_breakdown": module_breakdown,
         "selected": selected,
         "not_selected": not_selected,
         "message": message,

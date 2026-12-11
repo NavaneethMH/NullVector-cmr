@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.models import HealthResponse
-from app.routes import aquatrace, dashboard, methanemap, mineregen, optimisation, sites
+from app.routes import aquatrace, dashboard, methanemap, mineregen, optimisation, sites, terrascan
 
 load_dotenv()
 
@@ -36,6 +36,7 @@ app.include_router(methanemap.router)
 app.include_router(mineregen.router)
 app.include_router(optimisation.router)
 app.include_router(dashboard.router)
+app.include_router(terrascan.router)
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["health"])
