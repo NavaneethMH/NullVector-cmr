@@ -6,7 +6,12 @@ name: Refresh satellite data
 on:
   schedule:
     - cron: "17 3 * * 1"  # Mondays 03:17 UTC
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "TerraSentinel job to report back to (set by the API's Request refresh)"
+        required: false
+        default: 
 
 permissions:
   contents: write
@@ -48,3 +53,23 @@ jobs:
             git commit -m "Refresh satellite data and forecasts"
             git push
           fi
+      - name: Report success to TerraSentinel
+        if: success() && inputs.job_id != ''
+        working-directory: .
+        env:
+          API: ${{ vars.TERRASENTINEL_API_URL }}
+          SECRET: ${{ secrets.INGESTION_CALLBACK_SECRET }}
+        run: |
+          curl -fsS -X POST "$API/api/live/jobs/${{ inputs.job_id }}/result" \
+            -H "Authorization: Bearer $SECRET" -H "Content-Type: application/json" \
+            -d '{"status":"COMPLETED"}'
+      - name: Report failure to TerraSentinel
+        if: failure() && inputs.job_id != ''
+        working-directory: .
+        env:
+          API: ${{ vars.TERRASENTINEL_API_URL }}
+          SECRET: ${{ secrets.INGESTION_CALLBACK_SECRET }}
+        run: |
+          curl -fsS -X POST "$API/api/live/jobs/${{ inputs.job_id }}/result" \
+            -H "Authorization: Bearer $SECRET" -H "Content-Type: application/json" \
+            -d '{"status":"FAILED","error":"Workflow run ${{ github.run_id }} failed; see its log."}'

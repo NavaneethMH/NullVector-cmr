@@ -1,11 +1,14 @@
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+import hmac
+import os
+from typing import List, Optional
+from fastapi import APIRouter, Depends, Header, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from app.auth.supabase_auth import verify_supabase_token
+from app.auth.supabase_auth import require_role
 from app.db.readonly import is_read_only, require_writable
 from app.db.session import get_db
-from app.ingestion.pipeline import create_job, get_jobs, get_last_refresh, update_job_status
+from app.ingestion.pipeline import create_job, get_jobs, get_last_refresh
+from app.ingestion import runner
 from app.ingestion.stac_ingest import check_ingestion_credentials
 
 router = APIRouter(tags=["live"])
@@ -46,30 +49,47 @@ def list_live_jobs(db: Session = Depends(get_db)):
 async def trigger_ingestion(
     req: TriggerRequest,
     _writable: None = Depends(require_writable),
-    _user: dict = Depends(verify_supabase_token),
+    _user: dict = Depends(require_role("researcher", "agency", "admin")),
     db: Session = Depends(get_db),
 ):
     try:
         job = create_job(db, req.source, req.region, req.dataset, req.acquisition_date)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
-
     await _broadcast({"event": "job_update", "job": job})
+    # Hand the job to a real runner; it becomes COMPLETED only when the work succeeds
+    started = runner.start(db, job)
+    await _broadcast({"event": "job_update", "job": started})
+    return started
 
-    creds = check_ingestion_credentials()
-    if not creds["copernicus_configured"]:
-        failed = update_job_status(
-            db,
-            job["job_id"],
-            "FAILED",
-            error="External Copernicus/GEE credentials not configured (PENDING).",
-        )
-        await _broadcast({"event": "job_update", "job": failed})
-        return failed
 
-    completed = update_job_status(db, job["job_id"], "COMPLETED")
-    await _broadcast({"event": "job_update", "job": completed})
-    return completed
+class JobResult(BaseModel):
+    status: str
+    error: Optional[str] = None
+
+
+@router.post("/api/live/jobs/{job_id}/result")
+async def job_result(
+    job_id: str,
+    body: JobResult,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """The refresh workflow reports here when it finishes, proving itself with a shared secret."""
+    secret = os.getenv("INGESTION_CALLBACK_SECRET", "").strip()
+    given = (authorization or "").removeprefix("Bearer ").strip()
+    if not secret or not hmac.compare_digest(given, secret):
+        raise HTTPException(status_code=401, detail="Not allowed to report job results.")
+    if body.status not in ("COMPLETED", "FAILED"):
+        raise HTTPException(status_code=400, detail="status must be COMPLETED or FAILED.")
+    try:
+        job = runner.record_result(db, job_id, body.status, body.error)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Job not found.")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    await _broadcast({"event": "job_update", "job": job})
+    return job
 
 
 @router.websocket("/ws/live/status")
