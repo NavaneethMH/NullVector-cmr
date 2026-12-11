@@ -9,6 +9,8 @@ interface AllocateResponse {
   budget: number
   total_cost: number
   remaining_budget: number
+  utilisation_pct?: number
+  module_breakdown?: Record<string, { count: number; cost_inr: number }>
   total_score: number
   normalised_weights: Record<string, number>
   selected: Intervention[]
@@ -109,6 +111,17 @@ export function Optimise() {
             <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
               <div className="bg-teal-700 h-full" style={{ width: `${pctUsed}%` }} />
             </div>
+            {result.module_breakdown && (
+              <div className="pt-2 space-y-1">
+                <div className="font-semibold text-slate-700">Module Breakdown</div>
+                {Object.entries(result.module_breakdown).map(([mod, info]) => (
+                  <div key={mod} className="flex justify-between text-slate-600">
+                    <span className="capitalize">{mod} ({info.count})</span>
+                    <span className="tabular-nums">₹{info.cost_inr.toLocaleString('en-IN')}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 3 — Pilot Implementation & Approved Extensions (completed)
-- **Next permitted phase**: Phase 4 — Scale-up (awaiting user approval)
+- **Current phase**: Phase 4.1 — Saved Scenarios & Budget Breakdown (completed)
+- **Next permitted phase**: Phase 4.2 — Motion UI & Polish (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit
 - **Deployment status**: Local MVP + Phase 2 & 3 extensions verified

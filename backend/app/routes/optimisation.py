@@ -1,10 +1,18 @@
-from typing import Dict
+from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from app.analysis.optimiser import allocate_interventions
 from app.data_access import load_interventions
 
 router = APIRouter(prefix="/api/optimisation", tags=["optimisation"])
+
+_SAVED_SCENARIOS: List[Dict[str, Any]] = []
+
+
+class ScenarioCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    budget: int = Field(..., ge=0)
+    weights: Dict[str, float]
 
 
 class AllocateRequest(BaseModel):
@@ -43,3 +51,29 @@ def post_allocate(req: AllocateRequest):
             "limitations": "Prioritisation depends on estimated ratings, costs, and user-chosen weights.",
         },
     }
+
+
+@router.get("/scenarios")
+def list_scenarios():
+    return {"scenarios": _SAVED_SCENARIOS}
+
+
+@router.post("/scenarios")
+def save_scenario(req: ScenarioCreateRequest):
+    items = load_interventions()
+    try:
+        result = allocate_interventions(items, budget=req.budget, weights=req.weights)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    entry = {
+        "id": f"SCN-{len(_SAVED_SCENARIOS) + 1:03d}",
+        "name": req.name.strip(),
+        "budget": req.budget,
+        "total_cost": result["total_cost"],
+        "utilisation_pct": result["utilisation_pct"],
+        "selected_count": len(result["selected"]),
+        "total_score": result["total_score"],
+    }
+    _SAVED_SCENARIOS.append(entry)
+    return entry
