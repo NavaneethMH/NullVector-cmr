@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@types/leaflet": "^1.9.23",
+    "framer-motion": "^15.0.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.90.0",
     "maplibre-gl": "^6.22.0",

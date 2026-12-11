@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { MotionConfig, motion } from 'framer-motion'
 import { TopBar } from './components/TopBar'
 import { AuthProvider } from './context/AuthContext'
 import { ModeProvider } from './context/ModeContext'
@@ -16,14 +17,21 @@ function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-50">
       <TopBar />
-      {children}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+      >
+        {children}
+      </motion.div>
     </div>
   )
 }
 
 export default function App() {
   return (
-    <AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
       <ModeProvider>
         <BrowserRouter>
           <Routes>
@@ -51,5 +59,6 @@ export default function App() {
       </BrowserRouter>
     </ModeProvider>
     </AuthProvider>
+    </MotionConfig>
   )
 }
