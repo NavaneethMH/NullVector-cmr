@@ -26,6 +26,8 @@ export function LiveActivity({ region }: { region: string }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const freshIds = new Set(events.slice(0, 3).map((e) => e.job.job_id))
+  // A copy hosted without a database (such as the public demo) has no refresh history at all
+  const notSetUp = !!jobsError && /DATABASE_URL is not configured/.test(jobsError)
 
   const requestRefresh = async () => {
     setBusy(true)
@@ -49,19 +51,24 @@ export function LiveActivity({ region }: { region: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Data refreshes</h2>
-          <p className="text-sm text-muted">Last successful refresh: {timeAgo(lastRefresh)}</p>
+          {!notSetUp && <p className="text-sm text-muted">Last successful refresh: {timeAgo(lastRefresh)}</p>}
         </div>
-        <div className="flex items-center gap-4">
+        {!notSetUp && <div className="flex items-center gap-4">
           <LiveStatusBadge />
           <button type="button" onClick={requestRefresh} disabled={busy} className="btn-secondary">
             <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} aria-hidden />
             {busy ? 'Requesting…' : 'Request refresh'}
           </button>
-        </div>
+        </div>}
       </div>
       {msg && <p className="mt-3 text-sm text-danger" role="alert">{msg}</p>}
 
-      {jobsError ? (
+      {notSetUp ? (
+        <p className="mt-2 text-sm text-muted">
+          This copy is not connected to a database, so it cannot fetch new satellite data. Everything on
+          this page uses the stored demo data.
+        </p>
+      ) : jobsError ? (
         <p className="mt-4 text-sm text-muted">The job list could not be loaded. {jobsError}</p>
       ) : jobs === null ? (
         <p className="mt-4 text-sm text-muted">Loading jobs…</p>
