@@ -353,6 +353,15 @@ export function AquaTrace() {
             </ul>
           </div>
 
+          <section className="space-y-1 border-t border-line pt-4 text-sm" aria-label="Live data">
+            <h2 className="font-bold">Live data</h2>
+            <p className="text-muted">
+              None yet. Groundwater cannot be seen from a satellite, and no free source publishes repeated, current
+              well measurements for Bengaluru. Upload real lab or CGWB results{mode === 'technical' ? ' (CSV, below)' : ' in Technical mode'} to
+              analyse them here.
+            </p>
+          </section>
+
           <div className="space-y-2 border-t border-line pt-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold">Background</span>

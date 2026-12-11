@@ -3,43 +3,11 @@ import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip,
 import { apiFetch } from '../api/client'
 import { ErrorState, LoadingState } from '../components/States'
 import { useMode } from '../context/ModeContext'
+import { chartRows, fmtDate, fmtMonth, Forecast } from '../lib/forecast'
 import { AXIS_TICK, THEME, TOOLTIP_STYLE } from '../lib/theme'
-
-interface ModelScore {
-  name: string
-  validation_mae: number
-  test_mae: number | null
-  test_rmse: number | null
-  test_skill_vs_last_year?: number
-  test_months_scored: number
-}
-
-interface Forecast {
-  site: string
-  title: string
-  place: string
-  variable: string
-  unit: string
-  source: string
-  licence: string
-  generated_at: string
-  latest_observation: string
-  data_age_days: number
-  stale: boolean
-  history: { month: string; value: number; passes: number; local_excess?: number | null }[]
-  forecast: { month: string; value: number; low: number; high: number }[]
-  benchmark: { test_window: string; validation: string; chosen: string; models: ModelScore[] }
-  limitations: string[]
-}
 
 // Colour by what is measured; anything new falls back to the plain ink colour
 const COLOURS: Record<string, string> = { 'mine-real': THEME.land, 'landfill-real': THEME.methane }
-
-const fmtMonth = (m: string) => {
-  const [y, mo] = m.split('-').map(Number)
-  return new Date(y, mo - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
-}
-const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export function Trends() {
   // Show only the forecasts the server has, so a series still being prepared is not an error
@@ -86,28 +54,8 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
     apiFetch<Forecast>(`/api/forecasts/${site}`).then(setData).catch((e: Error) => setError(e.message))
   }, [site])
 
-  // Last three years of history, then the forecast, on one time axis
-  const rows = useMemo(() => {
-    if (!data) return []
-    // Every month of the last three years, with an empty value where no clear pass exists,
-    // so the line breaks at gaps instead of drawing straight across them
-    const known = new Map(data.history.map((h) => [h.month, h.value]))
-    const lastMonth = data.history[data.history.length - 1].month
-    const [ly, lm] = lastMonth.split('-').map(Number)
-    const hist: { month: string; observed: number | null }[] = []
-    for (let i = 35; i >= 0; i--) {
-      const d = new Date(ly, lm - 1 - i, 1)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-      hist.push({ month: key, observed: known.get(key) ?? null })
-    }
-    const last = hist[hist.length - 1]
-    const fc = data.forecast.map((f) => ({ month: f.month, forecast: f.value, band: [f.low, f.high] as [number, number] }))
-    // Start the forecast line at the last observed month so the two lines join
-    if (last && last.observed != null) fc.unshift({ month: last.month, forecast: last.observed, band: [last.observed, last.observed] })
-    const byMonth = new Map<string, Record<string, unknown>>()
-    for (const r of [...hist, ...fc]) byMonth.set(r.month, { ...(byMonth.get(r.month) || {}), ...r })
-    return [...byMonth.values()].sort((a, b) => String(a.month).localeCompare(String(b.month)))
-  }, [data])
+  // Last three years of history (gaps kept), then the forecast, on one time axis
+  const rows = useMemo(() => (data ? chartRows(data, 36) : []), [data])
 
   if (error) return <ErrorState message={`This forecast could not be loaded. ${error}`} />
   if (!data) return <LoadingState />

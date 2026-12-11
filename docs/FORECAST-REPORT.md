@@ -23,6 +23,7 @@ Skill = 1 - (model test MAE / baseline test MAE). Above 0 beats the baseline; 0.
 
 Limitations:
 - NDVI measures greenness only. Weeds or crops can raise it without real land recovery.
+- The mapped mining area also covers processing plant, roads and settling ponds, not only pits.
 - It says nothing about soil or water contamination.
 - Monsoon months often have no clear pass, so some months are missing.
 - A forecast continues past patterns; it cannot know about new mining or restoration work.

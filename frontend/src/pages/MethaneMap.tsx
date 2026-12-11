@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { apiFetch } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState } from '../components/States'
+import { LiveSatellitePanel } from '../components/LiveSatellitePanel'
 import { SitePicker } from '../components/SitePicker'
 import { BasemapToggle, DemoDataLine, MapWorkspace } from '../components/workspace/MapWorkspace'
 import { useMode } from '../context/ModeContext'
@@ -14,6 +15,7 @@ import { addBasemap, BasemapKind, savedBasemap } from '../lib/basemap'
 import { prefersReducedMotion } from '../lib/motion'
 import { AXIS_TICK, THEME, TOOLTIP_STYLE } from '../lib/theme'
 import { Evidence } from '../types'
+import { Forecast } from '../lib/forecast'
 
 interface MethanePoint {
   date: string
@@ -54,6 +56,31 @@ export function MethaneMap() {
   const basemapRef = useRef<ReturnType<typeof addBasemap> | null>(null)
   const siteLayerRef = useRef<L.GeoJSON | null>(null)
   const pixelRef = useRef<L.Path | null>(null)
+  // The area the live landfill readings come from, drawn on request
+  const liveRef = useRef<L.LayerGroup | null>(null)
+  const [showLive, setShowLive] = useState(false)
+
+  const toggleLive = (f: Forecast) => {
+    const map = mapRef.current
+    if (!map) return
+    const pad = { paddingTopLeft: [window.innerWidth >= 1024 ? 400 : 20, 30] as L.PointTuple, paddingBottomRight: [30, window.innerWidth >= 1024 ? 300 : 30] as L.PointTuple }
+    if (showLive) {
+      liveRef.current?.remove()
+      liveRef.current = null
+      setShowLive(false)
+      if (siteLayerRef.current) map.flyToBounds(siteLayerRef.current.getBounds(), { ...pad, duration: 1.2 })
+      return
+    }
+    if (!f.map?.point) return
+    const centre = L.latLng(f.map.point[0], f.map.point[1])
+    const circle = L.circle(centre, {
+      radius: (f.map.site_km ?? 7) * 1000,
+      color: THEME.methane, weight: 2, dashArray: '6 4', fillColor: THEME.methane, fillOpacity: 0.06,
+    }).bindTooltip(`Live landfill readings: satellite pixels within ${f.map.site_km ?? 7} km`, { sticky: true })
+    liveRef.current = L.layerGroup([circle]).addTo(map)
+    setShowLive(true)
+    map.flyToBounds(circle.getBounds(), { ...pad, duration: 1.2 })
+  }
 
   useEffect(() => {
     if (!mapElRef.current) return
@@ -210,6 +237,14 @@ export function MethaneMap() {
             <span className="text-sm font-semibold">Background</span>
             <BasemapToggle value={basemap} onChange={setBasemap} />
           </div>
+
+          <LiveSatellitePanel
+            site="landfill-real"
+            colour={THEME.methane}
+            mapLabel="Show where live readings come from"
+            shownOnMap={showLive}
+            onToggleMap={toggleLive}
+          />
 
           <p className="note">
             The white dot is the landfill. The shaded box is one satellite pixel, about 5.5 × 7 km: the smallest area the satellite can tell apart, so a flag points to an area, not a single source.
