@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
+import { SitePicker } from '../components/SitePicker'
 import { Evidence } from '../types'
 
 interface MineResponse {
@@ -28,8 +29,8 @@ type LayerKey = 'ndvi_before' | 'ndvi_after' | 'change'
 
 export function MineRegen() {
   const { mode } = useMode()
-  const { sites, selectedSiteId } = useRegion()
-  const activeSite = sites.find((s) => s.id === selectedSiteId && s.module === 'mineregen')?.id || 'mine-1'
+  const { siteFor } = useRegion()
+  const activeSite = siteFor('mineregen')
   const [data, setData] = useState<MineResponse | null>(null)
   const [layer, setLayer] = useState<LayerKey>('change')
   const [opacity, setOpacity] = useState<number>(0.8)
@@ -39,14 +40,20 @@ export function MineRegen() {
   const mapElRef = useRef<HTMLDivElement | null>(null)
   const overlayRef = useRef<L.ImageOverlay | null>(null)
 
-  const load = () => {
-    setError(null)
-    apiFetch<MineResponse>('/api/mineregen/change?site=mine-1')
-      .then(setData)
-      .catch((e) => setError(e.message))
-  }
+  // Bumping this number re-runs the loading effect (used by "Try again")
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)
 
-  useEffect(() => { load() }, [])
+  // Load the selected site, again whenever the site changes
+  useEffect(() => {
+    let cancelled = false // ignore the answer if the user has already switched site
+    setError(null)
+    setData(null)
+    apiFetch<MineResponse>(`/api/mineregen/change?site=${encodeURIComponent(activeSite)}`)
+      .then((res) => { if (!cancelled) setData(res) })
+      .catch((e) => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [activeSite, reloadKey])
 
   useEffect(() => {
     if (!data || !mapElRef.current || mapRef.current) return
@@ -109,6 +116,8 @@ export function MineRegen() {
             </div>
             <EvidenceBadge evidence={data.evidence} />
           </div>
+
+          <SitePicker module="mineregen" />
 
           <p className="text-sm text-muted">
             {mode === 'public'

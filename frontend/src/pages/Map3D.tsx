@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { API_BASE } from '../api/client'
+import { apiFetch } from '../api/client'
 import { useRegion } from '../context/RegionContext'
+import { SiteInfo } from '../types'
+
+// Every site's layer id starts with its module's prefix, so the toggles can find them
+const LAYER_PREFIX: Record<SiteInfo['module'], string> = {
+  aquatrace: 'aqua-wells-',
+  methanemap: 'methane-pixel-',
+  mineregen: 'mine-boundary-',
+}
 
 export function Map3D() {
   const { sites, selectedSiteId, setSelectedSiteId } = useRegion()
@@ -11,6 +19,7 @@ export function Map3D() {
   const [showAqua, setShowAqua] = useState(true)
   const [showMethane, setShowMethane] = useState(true)
   const [showMine, setShowMine] = useState(true)
+  const [mapReady, setMapReady] = useState(false)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -44,62 +53,74 @@ export function Map3D() {
 
     map.addControl(new maplibregl.NavigationControl(), 'top-right')
     mapRef.current = map
+    map.on('load', () => setMapReady(true))
 
-    map.on('load', async () => {
+    return () => {
+      map.remove()
+      mapRef.current = null
+      setMapReady(false)
+    }
+  }, [])
+
+  // Draw every site in the list. Runs again if the list arrives after the map.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    let cancelled = false
+
+    const addSite = async (site: SiteInfo) => {
+      const sourceId = `site-${site.id}`
+      if (map.getSource(sourceId)) return // already drawn
+      const q = `?site=${encodeURIComponent(site.id)}`
       try {
-        const [mineRes, methaneRes, aquaRes] = await Promise.all([
-          fetch(`${API_BASE}/api/mineregen/change?site=mine-1`),
-          fetch(`${API_BASE}/api/methanemap/series?site=methane-1`),
-          fetch(`${API_BASE}/api/aquatrace/wells?site=aqua-1`),
-        ])
-        if (mineRes.ok) {
-          const mine = await mineRes.json()
-          map.addSource('mine-boundary', { type: 'geojson', data: mine.boundary })
+        if (site.module === 'mineregen') {
+          const mine = await apiFetch<{ boundary: GeoJSON.FeatureCollection }>(`/api/mineregen/change${q}`)
+          if (cancelled || map.getSource(sourceId)) return
+          map.addSource(sourceId, { type: 'geojson', data: mine.boundary })
           map.addLayer({
-            id: 'mine-boundary-fill',
+            id: `${LAYER_PREFIX.mineregen}${site.id}`,
             type: 'fill-extrusion',
-            source: 'mine-boundary',
+            source: sourceId,
             paint: { 'fill-extrusion-color': '#4A7A2B', 'fill-extrusion-height': 80, 'fill-extrusion-opacity': 0.35 },
           })
-        }
-        if (methaneRes.ok) {
-          const methane = await methaneRes.json()
-          map.addSource('methane-site', { type: 'geojson', data: methane.site_geojson })
+        } else if (site.module === 'methanemap') {
+          const methane = await apiFetch<{ site_geojson: GeoJSON.FeatureCollection }>(`/api/methanemap/series${q}`)
+          if (cancelled || map.getSource(sourceId)) return
+          map.addSource(sourceId, { type: 'geojson', data: methane.site_geojson })
           map.addLayer({
-            id: 'methane-pixel-fill',
+            id: `${LAYER_PREFIX.methanemap}${site.id}`,
             type: 'fill',
-            source: 'methane-site',
+            source: sourceId,
             paint: { 'fill-color': '#A85B12', 'fill-opacity': 0.25 },
           })
-        }
-        if (aquaRes.ok) {
-          const aqua = await aquaRes.json()
+        } else {
+          const aqua = await apiFetch<{ wells: { well_id: string; lat: number; lon: number; worst_status: string }[] }>(`/api/aquatrace/wells${q}`)
+          if (cancelled || map.getSource(sourceId)) return
           const fc: GeoJSON.FeatureCollection = {
             type: 'FeatureCollection',
-            features: aqua.wells.map((w: { well_id: string; lat: number; lon: number; worst_status: string }) => ({
+            features: aqua.wells.map((w) => ({
               type: 'Feature',
               properties: { well_id: w.well_id, status: w.worst_status },
               geometry: { type: 'Point', coordinates: [w.lon, w.lat] },
             })),
           }
-          map.addSource('aqua-wells', { type: 'geojson', data: fc })
+          map.addSource(sourceId, { type: 'geojson', data: fc })
           map.addLayer({
-            id: 'aqua-wells-circle',
+            id: `${LAYER_PREFIX.aquatrace}${site.id}`,
             type: 'circle',
-            source: 'aqua-wells',
+            source: sourceId,
             paint: { 'circle-radius': 6, 'circle-color': '#1D6AA8', 'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff' },
           })
         }
+        applyVisibility()
       } catch {
-        // Graceful fallback if offline
+        // One site failing to load should not stop the others from drawing
       }
-    })
-
-    return () => {
-      map.remove()
-      mapRef.current = null
     }
-  }, [])
+
+    sites.forEach(addSite)
+    return () => { cancelled = true }
+  }, [mapReady, sites])
 
   useEffect(() => {
     const map = mapRef.current
@@ -110,13 +131,25 @@ export function Map3D() {
     }
   }, [selectedSiteId, sites])
 
-  useEffect(() => {
+  // Show or hide each module's layers, for every site
+  // A ref always holds the latest checkbox values, even inside a fetch that started earlier
+  const visibleRef = useRef<Record<SiteInfo['module'], boolean>>({ aquatrace: true, methanemap: true, mineregen: true })
+  visibleRef.current = { aquatrace: showAqua, methanemap: showMethane, mineregen: showMine }
+
+  function applyVisibility() {
     const map = mapRef.current
     if (!map) return
-    if (map.getLayer('aqua-wells-circle')) map.setLayoutProperty('aqua-wells-circle', 'visibility', showAqua ? 'visible' : 'none')
-    if (map.getLayer('methane-pixel-fill')) map.setLayoutProperty('methane-pixel-fill', 'visibility', showMethane ? 'visible' : 'none')
-    if (map.getLayer('mine-boundary-fill')) map.setLayoutProperty('mine-boundary-fill', 'visibility', showMine ? 'visible' : 'none')
-  }, [showAqua, showMethane, showMine])
+    const visible = visibleRef.current
+    for (const layer of map.getStyle().layers ?? []) {
+      for (const module of Object.keys(LAYER_PREFIX) as SiteInfo['module'][]) {
+        if (layer.id.startsWith(LAYER_PREFIX[module])) {
+          map.setLayoutProperty(layer.id, 'visibility', visible[module] ? 'visible' : 'none')
+        }
+      }
+    }
+  }
+
+  useEffect(applyVisibility, [showAqua, showMethane, showMine])
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 space-y-4">

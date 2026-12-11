@@ -8,6 +8,7 @@ import { StatusChip } from '../components/StatusChip'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
+import { SitePicker } from '../components/SitePicker'
 import { Evidence, Well } from '../types'
 
 interface WellsResponse {
@@ -41,8 +42,8 @@ const PARAM_LABEL: Record<string, string> = {
 
 export function AquaTrace() {
   const { mode } = useMode()
-  const { sites, selectedSiteId, setSelectedSiteId } = useRegion()
-  const activeSite = sites.find((s) => s.id === selectedSiteId && s.module === 'aquatrace')?.id || 'aqua-1'
+  const { sites, siteFor } = useRegion()
+  const activeSite = siteFor('aquatrace')
   const [data, setData] = useState<WellsResponse | null>(null)
   const [selectedWell, setSelectedWell] = useState<Well | null>(null)
   const [idwParam, setIdwParam] = useState<string>('nitrate')
@@ -56,28 +57,52 @@ export function AquaTrace() {
   const mapElRef = useRef<HTMLDivElement | null>(null)
   const idwLayerRef = useRef<L.GeoJSON | null>(null)
 
-  const load = () => {
+  // Bumping this number re-runs the loading effect (used by "Try again")
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)
+
+  // Load the wells for the selected site, again whenever the site changes
+  useEffect(() => {
+    let cancelled = false // ignore the answer if the user has already switched site
     setError(null)
-    apiFetch<WellsResponse>('/api/aquatrace/wells?site=aqua-1')
+    setData(null)
+    setIdwData(null)
+    setSelectedWell(null)
+    apiFetch<WellsResponse>(`/api/aquatrace/wells?site=${encodeURIComponent(activeSite)}`)
       .then((res) => {
+        if (cancelled) return
         setData(res)
         if (res.wells.length > 0) setSelectedWell(res.wells[0])
       })
-      .catch((e) => setError(e.message))
-  }
+      .catch((e) => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [activeSite, reloadKey])
 
-  useEffect(() => { load() }, [])
+  // The estimate layer is computed from the site's stored wells, so skip it for uploaded CSVs
+  const isUpload = data?.site === 'uploaded'
 
   useEffect(() => {
-    if (!data) return
-    apiFetch<IdwResponse>(`/api/aquatrace/idw?site=aqua-1&parameter=${idwParam}&power=${idwPower}`)
-      .then(setIdwData)
-      .catch(() => setIdwData(null))
-  }, [data, idwParam, idwPower])
+    if (!data || isUpload) {
+      setIdwData(null)
+      return
+    }
+    let cancelled = false
+    apiFetch<IdwResponse>(`/api/aquatrace/idw?site=${encodeURIComponent(data.site)}&parameter=${idwParam}&power=${idwPower}`)
+      .then((res) => { if (!cancelled) setIdwData(res) })
+      .catch(() => { if (!cancelled) setIdwData(null) })
+    return () => { cancelled = true }
+  }, [data, isUpload, idwParam, idwPower])
 
   useEffect(() => {
     if (!data || !mapElRef.current || mapRef.current) return
-    const map = L.map(mapElRef.current).setView([12.9716, 77.5946], 12)
+    const map = L.map(mapElRef.current)
+    // Centre on this site's wells; fall back to the site's listed location
+    const site = sites.find((s) => s.id === data.site)
+    if (data.wells.length > 0) {
+      map.fitBounds(L.latLngBounds(data.wells.map((w) => [w.lat, w.lon] as [number, number])), { padding: [30, 30] })
+    } else {
+      map.setView(site ? [site.lat, site.lon] : [12.9716, 77.5946], 12)
+    }
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map)
@@ -121,7 +146,8 @@ export function AquaTrace() {
         },
       }).addTo(map)
     }
-  }, [idwData, showIdw])
+    // data is listed so the layer is redrawn when the map is rebuilt for new wells
+  }, [data, idwData, showIdw])
 
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -176,10 +202,14 @@ export function AquaTrace() {
                 </span>
               ))}
             </div>
-            <label className="inline-flex items-center gap-2 font-medium text-ink cursor-pointer">
-              <input type="checkbox" checked={showIdw} onChange={(e) => setShowIdw(e.target.checked)} />
-              Shade estimated levels between wells (modelled)
-            </label>
+            {isUpload ? (
+              <span>The estimated layer is not available for uploaded wells.</span>
+            ) : (
+              <label className="inline-flex items-center gap-2 font-medium text-ink cursor-pointer">
+                <input type="checkbox" checked={showIdw} onChange={(e) => setShowIdw(e.target.checked)} />
+                Shade estimated levels between wells (modelled)
+              </label>
+            )}
           </div>
         </div>
 
@@ -187,10 +217,14 @@ export function AquaTrace() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h1 className="text-2xl font-bold">AquaTrace</h1>
-              <p className="text-sm text-muted">Checked against {data.limits_source}</p>
+              <p className="text-sm text-muted">
+                {isUpload ? 'Your uploaded wells' : sites.find((s) => s.id === data.site)?.name ?? data.site}. Checked against {data.limits_source}
+              </p>
             </div>
             <EvidenceBadge evidence={data.evidence} />
           </div>
+
+          <SitePicker module="aquatrace" />
 
           <div className="note">
             Nearby groundwater measurements do <strong>not</strong> certify household drinking-water safety.

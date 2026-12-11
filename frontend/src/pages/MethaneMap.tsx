@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
+import { SitePicker } from '../components/SitePicker'
 import { Evidence } from '../types'
 
 interface MethanePoint {
@@ -33,33 +34,41 @@ interface MethaneResponse {
 
 export function MethaneMap() {
   const { mode } = useMode()
-  const { sites, selectedSiteId } = useRegion()
-  const activeSite = sites.find((s) => s.id === selectedSiteId && s.module === 'methanemap')?.id || 'methane-1'
+  const { siteFor } = useRegion()
+  const activeSite = siteFor('methanemap')
   const [data, setData] = useState<MethaneResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const mapRef = useRef<L.Map | null>(null)
   const mapElRef = useRef<HTMLDivElement | null>(null)
 
-  const load = () => {
-    setError(null)
-    apiFetch<MethaneResponse>('/api/methanemap/series?site=methane-1')
-      .then(setData)
-      .catch((e) => setError(e.message))
-  }
+  // Bumping this number re-runs the loading effect (used by "Try again")
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)
 
-  useEffect(() => { load() }, [])
+  // Load the selected site, again whenever the site changes
+  useEffect(() => {
+    let cancelled = false // ignore the answer if the user has already switched site
+    setError(null)
+    setData(null)
+    apiFetch<MethaneResponse>(`/api/methanemap/series?site=${encodeURIComponent(activeSite)}`)
+      .then((res) => { if (!cancelled) setData(res) })
+      .catch((e) => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [activeSite, reloadKey])
 
   useEffect(() => {
     if (!data || !mapElRef.current || mapRef.current) return
-    const map = L.map(mapElRef.current).setView([13.1005, 77.6512], 12)
+    const map = L.map(mapElRef.current)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map)
 
-    L.geoJSON(data.site_geojson, {
+    const siteLayer = L.geoJSON(data.site_geojson, {
       style: { color: '#A85B12', weight: 2, fillOpacity: 0.12 },
       pointToLayer: (_, latlng) => L.circleMarker(latlng, { radius: 7, color: '#ffffff', weight: 2, fillColor: '#1B2622', fillOpacity: 1 }),
     }).addTo(map)
+    // Centre on this site's landfill and satellite pixel
+    map.fitBounds(siteLayer.getBounds(), { padding: [30, 30] })
 
     mapRef.current = map
     return () => {
@@ -90,6 +99,8 @@ export function MethaneMap() {
             </div>
             <EvidenceBadge evidence={data.evidence} />
           </div>
+
+          <SitePicker module="methanemap" />
 
           {!data.sufficient_data && (
             <div className="px-3 py-2 rounded-sm border-l-4 border-methane bg-[#FBF1DC] text-sm text-[#6B3D0A]">
