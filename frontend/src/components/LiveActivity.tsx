@@ -81,7 +81,7 @@ export function LiveActivity({ region }: { region: string }) {
         <p className="mt-4 text-sm text-muted">The job list could not be loaded. {jobsError}</p>
       ) : jobs === null ? (
         <p className="mt-4 text-sm text-muted">Loading jobs…</p>
-      ) : jobs.length === 0 ? (
+      ) : jobs.length === 0 && readOnly ? null : jobs.length === 0 ? (
         <p className="mt-4 text-sm text-muted">No refreshes yet. New ones appear here as they happen, without reloading.</p>
       ) : (
         <ul className="mt-4 divide-y divide-line text-sm">
