@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
-import { useAuth, UserRole } from '../context/AuthContext'
+import { ACCOUNTS_UNAVAILABLE, useAuth, UserRole } from '../context/AuthContext'
+import { isSupabaseConfigured } from '../lib/supabase'
 
 export function Register() {
   const { register } = useAuth()
@@ -42,6 +43,13 @@ export function Register() {
           </Link>
           <h1 className="text-3xl font-bold">Create an account</h1>
         </div>
+
+        {!isSupabaseConfigured && (
+          <div className="note space-y-1 text-sm">
+            <p>{ACCOUNTS_UNAVAILABLE}</p>
+            <Link to="/login" className="link font-semibold">Try the demo</Link>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -94,7 +102,12 @@ export function Register() {
             <p className="mt-1 text-xs text-muted">Agency and administrator access is granted by the project team, not chosen here.</p>
           </div>
 
-          {error && <p role="alert" className="text-sm text-danger border-l-4 border-danger bg-danger/10 px-3 py-2">{error}</p>}
+          {error && (
+            <div role="alert" className="space-y-1 border-l-4 border-danger bg-danger/10 px-3 py-2 text-sm text-danger">
+              <p>{error}</p>
+              {!isSupabaseConfigured && <Link to="/login" className="link font-semibold">Try the demo</Link>}
+            </div>
+          )}
           {success && <p role="status" className="text-sm text-accent-dark border-l-4 border-accent bg-accent-soft px-3 py-2">Account created. Taking you to sign in…</p>}
 
           <button
