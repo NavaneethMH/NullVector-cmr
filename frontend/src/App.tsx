@@ -1,17 +1,21 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { MotionConfig, motion } from 'framer-motion'
 import { TopBar } from './components/TopBar'
+import { LoadingState } from './components/States'
 import { AuthProvider } from './context/AuthContext'
 import { ModeProvider } from './context/ModeContext'
+import { RegionProvider } from './context/RegionContext'
 import { About } from './pages/About'
 import { AquaTrace } from './pages/AquaTrace'
-import { Map3D } from './pages/Map3D'
 import { MethaneMap } from './pages/MethaneMap'
 import { MineRegen } from './pages/MineRegen'
 import { Optimise } from './pages/Optimise'
 import { Overview } from './pages/Overview'
 import { TerraScan } from './pages/TerraScan'
 import { Welcome } from './pages/Welcome'
+
+const Map3D = lazy(() => import('./pages/Map3D').then((m) => ({ default: m.Map3D })))
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,6 +36,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
+      <RegionProvider>
       <ModeProvider>
         <BrowserRouter>
           <Routes>
@@ -42,7 +47,7 @@ export default function App() {
             <Route path="/mineregen" element={<Layout><MineRegen /></Layout>} />
             <Route path="/optimise" element={<Layout><Optimise /></Layout>} />
             <Route path="/terrascan" element={<Layout><TerraScan /></Layout>} />
-            <Route path="/map3d" element={<Layout><Map3D /></Layout>} />
+            <Route path="/map3d" element={<Layout><Suspense fallback={<LoadingState />}><Map3D /></Suspense></Layout>} />
             <Route path="/about" element={<Layout><About /></Layout>} />
           <Route
             path="*"
@@ -58,6 +63,7 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </ModeProvider>
+    </RegionProvider>
     </AuthProvider>
     </MotionConfig>
   )

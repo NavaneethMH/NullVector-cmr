@@ -1,7 +1,7 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 4.2 — Motion UI & Polish (completed)
-- **Next permitted phase**: Phase 4.3 — Expanded 3D GIS & Multi-Region (awaiting user approval)
+- **Current phase**: Phase 4.3 — Expanded 3D GIS & Multi-Region (completed)
+- **Next permitted phase**: Phase 4.4 — Live Intelligence (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit
 - **Deployment status**: Local MVP + Phase 2 & 3 extensions verified
