@@ -27,14 +27,23 @@ export function Overview() {
   const [data, setData] = useState<OverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Ask for the sites chosen in each module, so the figures match the module pages
+  const q = new URLSearchParams()
+  for (const m of ['aquatrace', 'methanemap', 'mineregen'] as const) {
+    const id = siteFor(m)
+    if (id) q.set(m, id)
+  }
+  const query = q.toString()
+
   const load = () => {
     setError(null)
-    apiFetch<OverviewData>('/api/dashboard/overview')
+    apiFetch<OverviewData>(`/api/dashboard/overview${query ? `?${query}` : ''}`)
       .then(setData)
       .catch((e) => setError(e.message))
   }
 
-  useEffect(() => { load() }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [query])
 
   if (error) return <div className="max-w-7xl mx-auto p-4"><ErrorState message={error} onRetry={load} /></div>
   if (!data) return <div className="max-w-7xl mx-auto p-4"><LoadingState /></div>
