@@ -140,7 +140,7 @@ Requirement adopted for readiness (`check` step): **≥ 50 human-verified points
 | `manifest` | Yes | Maus hash verified; 36 scenes recorded, 29 used, baseline 05.00 |
 | `candidates` | Yes | 2,854 candidate points; mining-area share 0.60 / 0.20 / 0.20; 480 blocks (246 / 108 / 108, 18 excluded) |
 | Independent leakage check (separate script, UTM distances) | Yes | Closest points in different splits: train–validation 978 m, train–test 1,046 m, validation–test 994 m; 0 pairs under 500 m; no mine complex in more than one split. Note: the 200 m spacing rule is per class, so points of *different* classes in one split can be as close as 33 m |
-| `features` | On a spread subset only (see below) | — |
+| `features` | On a spread subset of 42 of 2,854 points (`--limit 42`, 5 min 42 s) | 42 / 42 `feature_status = ok`; 12–14 valid observations per point (minimum required: 3). The other 2,812 points have not been run |
 | `assemble` | Not meaningful yet | Would exclude all 2,854 rows as unverified |
 | `check` | Not meaningful yet | Would report `BLOCKED` |
 
