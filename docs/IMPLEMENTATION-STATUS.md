@@ -1,6 +1,6 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Stage 3.5 — PostgreSQL/PostGIS Integration Validation (live DB BLOCKED; unit tests passed)
+- **Current phase**: Stage 3.6 — Docker PostgreSQL 17.5 + PostGIS 3.5 Provisioned & Live Integration Verified
 - **Next permitted phase**: Production Pilot / External Integration (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit

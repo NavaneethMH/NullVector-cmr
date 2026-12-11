@@ -1,0 +1,27 @@
+services:
+  terrasentinel-db:
+    image: postgis/postgis:17-3.5
+    container_name: terrasentinel-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-terrasentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-terrasentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-terrasentinel_dev}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - terrasentinel_pgdata:/var/lib/postgresql/data
+    networks:
+      - terrasentinel_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-terrasentinel} -d ${POSTGRES_DB:-terrasentinel}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  terrasentinel_pgdata:
+
+networks:
+  terrasentinel_net:
+    driver: bridge
