@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.models import HealthResponse
-from app.routes import sites
+from app.routes import aquatrace, dashboard, methanemap, mineregen, optimisation, sites
 
 load_dotenv()
 
@@ -31,6 +31,11 @@ if data_dir.exists():
     app.mount("/static", StaticFiles(directory=str(data_dir)), name="static")
 
 app.include_router(sites.router)
+app.include_router(aquatrace.router)
+app.include_router(methanemap.router)
+app.include_router(mineregen.router)
+app.include_router(optimisation.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["health"])

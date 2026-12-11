@@ -1,27 +1,18 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 0 — Pre-Hackathon Preparation
-- **Next permitted phase**: Phase 1 — Hackathon MVP (awaiting user approval)
-- **Latest pushed branch**: `main` (pending Phase 0 push)
-- **Latest commit hash**: pending
-- **Deployment status**: Local skeletons verified; Vercel/Render accounts & live deploy pending user setup
+- **Current phase**: Phase 1 — Hackathon MVP (completed)
+- **Next permitted phase**: Phase 2 — Clean-up and Validation (awaiting user approval)
+- **Latest pushed branch**: `main`
+- **Latest commit hash**: pending Phase 1 commit
+- **Deployment status**: Local MVP verified; Vercel/Render live deploy pending user account setup
 
-## Completed Tasks (Phase 0)
-- Initialized Git repository and linked `origin` to `https://github.com/NavaneethMH/NullVector-cmr.git`
-- Created `.gitignore`, `backend/.env.example`, and `frontend/.env.example`
-- Created FastAPI backend skeleton (`backend/app/main.py`, `models.py`, `data_access.py`, `routes/sites.py`)
-- Created `backend/requirements.txt` (API-only, no GDAL/Rasterio) and `backend/requirements-scripts.txt`
-- Scaffolded React + TypeScript + Vite + Tailwind CSS frontend (`frontend/`) with `vercel.json`
-- Prepared clearly labelled `SYNTHETIC` demonstration datasets for `aqua-1`, `methane-1`, `mine-1`, and `interventions.csv` (10 rows)
-- Added Phase 0 backend tests (`backend/tests/test_phase0.py`)
+## Completed Tasks (Phase 1)
+- Backend analysis modules: `water_limits.py`, `idw.py`, `methane_anomaly.py`, `ndvi_stats.py`, `optimiser.py`
+- Backend API routes: `/api/aquatrace/wells`, `/api/aquatrace/idw`, `/api/methanemap/series`, `/api/mineregen/change`, `/api/optimisation/interventions`, `/api/optimisation/allocate`, `/api/dashboard/overview`
+- Frontend application shell: `Welcome`, `Overview`, `AquaTrace`, `MethaneMap`, `MineRegen`, `Optimise`, `About`
+- Public/Technical mode toggle persisted in `sessionStorage`
+- Evidence badges (`OBSERVED` / `DERIVED` / `MODELLED` / `SYNTHETIC`) and `SyntheticBanner` across modules
 
-## In-Progress / Pending Tasks
-- None for Phase 0.
-
-## Test Results (Phase 0)
-- `backend`: `pytest -q` -> 2 passed (`test_health`, `test_sites`)
-- `frontend`: `npm run build` -> passed (`dist/` built cleanly)
-
-## Known Issues / Blockers
-- External satellite/groundwater portals (Copernicus, GEE, CGWB) not accessed in this environment; all 3 demo site datasets are clearly labelled `SYNTHETIC` per `docs/hackathon/data-sources.md`.
-- Live Vercel and Render deployments require user account authentication.
+## Test Results (Phase 1)
+- `backend`: `pytest -q` -> 12 passed (unit + API tests)
+- `frontend`: `npm run build` (`tsc -b && vite build`) -> passed

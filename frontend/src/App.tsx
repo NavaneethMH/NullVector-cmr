@@ -1,28 +1,48 @@
-import { useEffect, useState } from 'react'
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { TopBar } from './components/TopBar'
+import { ModeProvider } from './context/ModeContext'
+import { About } from './pages/About'
+import { AquaTrace } from './pages/AquaTrace'
+import { MethaneMap } from './pages/MethaneMap'
+import { MineRegen } from './pages/MineRegen'
+import { Optimise } from './pages/Optimise'
+import { Overview } from './pages/Overview'
+import { Welcome } from './pages/Welcome'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <TopBar />
+      {children}
+    </div>
+  )
+}
 
 export default function App() {
-  const [status, setStatus] = useState<string>('Checking backend...')
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/health`)
-      .then((res) => res.json())
-      .then((data) => setStatus(`Backend ${data.status} (v${data.version})`))
-      .catch(() => setStatus('Backend unreachable'))
-  }, [])
-
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50">
-      <div className="max-w-lg w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
-        <h1 className="text-2xl font-bold text-teal-800">TerraSentinel</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          AI-Powered Environmental Risk Intelligence and Intervention Optimisation Platform
-        </p>
-        <div className="mt-6 inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200">
-          {status}
-        </div>
-      </div>
-    </main>
+    <ModeProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Welcome />} />
+          <Route path="/overview" element={<Layout><Overview /></Layout>} />
+          <Route path="/aquatrace" element={<Layout><AquaTrace /></Layout>} />
+          <Route path="/methanemap" element={<Layout><MethaneMap /></Layout>} />
+          <Route path="/mineregen" element={<Layout><MineRegen /></Layout>} />
+          <Route path="/optimise" element={<Layout><Optimise /></Layout>} />
+          <Route path="/about" element={<Layout><About /></Layout>} />
+          <Route
+            path="*"
+            element={
+              <Layout>
+                <div className="max-w-lg mx-auto p-8 text-center space-y-3">
+                  <h1 className="text-xl font-bold">Page not found</h1>
+                  <Link to="/overview" className="text-sm text-teal-700 underline">Return to Overview</Link>
+                </div>
+              </Layout>
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </ModeProvider>
   )
 }
