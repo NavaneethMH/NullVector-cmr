@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException, Query
+import csv
+import io
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from app.analysis.idw import compute_idw_grid
 from app.analysis.water_limits import BIS_LIMITS, evaluate_well
 from app.data_access import load_meta, load_wells
@@ -76,5 +78,80 @@ def get_idw(
             "class": "MODELLED",
             "source": "IDW from observed/demo wells",
             "limitations": "Unreliable far from wells; cells over 5 km from any well are omitted.",
+        },
+    }
+
+
+REQUIRED_CSV_COLS = {
+    "well_id", "lat", "lon", "sample_date",
+    "ph", "tds", "nitrate", "fluoride", "arsenic", "lead",
+    "evidence_class", "source",
+}
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB (SRS NFR-11)
+
+
+@router.post("/upload")
+async def upload_wells_csv(file: UploadFile = File(...)):
+    raw = await file.read()
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 5 MB limit.")
+
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="File must be UTF-8 encoded CSV.")
+
+    reader = csv.DictReader(io.StringIO(text))
+    if not reader.fieldnames or not REQUIRED_CSV_COLS.issubset(set(reader.fieldnames)):
+        missing = sorted(REQUIRED_CSV_COLS - set(reader.fieldnames or []))
+        raise HTTPException(status_code=400, detail=f"Missing required CSV columns: {', '.join(missing)}")
+
+    units = {k: v["unit"] for k, v in BIS_LIMITS.items() if v["unit"]}
+    wells_out = []
+    for idx, r in enumerate(reader, start=2):
+        try:
+            lat = float(r["lat"])
+            lon = float(r["lon"])
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail=f"Invalid coordinates on row {idx}.")
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise HTTPException(status_code=400, detail=f"Coordinates out of range on row {idx}.")
+
+        def _opt(val: str):
+            return float(val) if val is not None and val.strip() != "" else None
+
+        values = {
+            "ph": _opt(r.get("ph", "")),
+            "tds": _opt(r.get("tds", "")),
+            "nitrate": _opt(r.get("nitrate", "")),
+            "fluoride": _opt(r.get("fluoride", "")),
+            "arsenic": _opt(r.get("arsenic", "")),
+            "lead": _opt(r.get("lead", "")),
+        }
+        flags, worst_status, summary_public = evaluate_well(values)
+        wells_out.append({
+            "well_id": r["well_id"],
+            "lat": lat,
+            "lon": lon,
+            "sample_date": r["sample_date"],
+            "values": values,
+            "units": units,
+            "flags": flags,
+            "worst_status": worst_status,
+            "summary_public": summary_public,
+        })
+
+    if not wells_out:
+        raise HTTPException(status_code=400, detail="CSV contains no well rows.")
+
+    return {
+        "site": "uploaded",
+        "limits_source": "BIS IS 10500:2012",
+        "wells": wells_out,
+        "evidence": {
+            "class": "OBSERVED",
+            "source": f"User-uploaded CSV ({file.filename})",
+            "coverage": f"{len(wells_out)} wells",
+            "limitations": "User-supplied data; nearby well measurements do not certify household water safety.",
         },
     }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { apiFetch } from '../api/client'
+import { API_BASE, apiFetch } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { StatusChip } from '../components/StatusChip'
@@ -41,6 +41,7 @@ export function AquaTrace() {
   const [idwPower, setIdwPower] = useState<number>(2)
   const [idwData, setIdwData] = useState<IdwResponse | null>(null)
   const [showIdw, setShowIdw] = useState<boolean>(true)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const mapRef = useRef<L.Map | null>(null)
@@ -113,6 +114,26 @@ export function AquaTrace() {
       }).addTo(map)
     }
   }, [idwData, showIdw])
+
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadError(null)
+    const form = new FormData()
+    form.append('file', file)
+    try {
+      const res = await fetch(`${API_BASE}/api/aquatrace/upload`, { method: 'POST', body: form })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))
+        throw new Error(err.detail || 'Upload failed')
+      }
+      const uploaded: WellsResponse = await res.json()
+      setData(uploaded)
+      if (uploaded.wells.length > 0) setSelectedWell(uploaded.wells[0])
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Upload failed')
+    }
+  }
 
   const downloadCsv = () => {
     if (!data) return
@@ -223,13 +244,20 @@ export function AquaTrace() {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={downloadCsv}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800"
-                  >
-                    Download Wells CSV
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={downloadCsv}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800"
+                    >
+                      Download Wells CSV
+                    </button>
+                    <label className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700 text-teal-800 hover:bg-teal-50 cursor-pointer">
+                      Upload Wells CSV
+                      <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" />
+                    </label>
+                  </div>
+                  {uploadError && <p className="text-xs text-red-700">{uploadError}</p>}
                 </div>
               )}
             </div>
