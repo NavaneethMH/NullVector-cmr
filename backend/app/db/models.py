@@ -1,5 +1,6 @@
+from datetime import datetime, timezone
 from geoalchemy2 import Geometry
-from sqlalchemy import BigInteger, Column, Date, ForeignKey, Integer, Numeric, SmallInteger, Text
+from sqlalchemy import BigInteger, Column, Date, DateTime, Float, ForeignKey, Integer, JSON, Numeric, SmallInteger, Text
 from sqlalchemy.orm import DeclarativeBase
 
 
@@ -81,3 +82,33 @@ class InterventionRecord(Base):
     confidence = Column(SmallInteger, nullable=False)
     feasibility = Column(SmallInteger, nullable=False)
     basis = Column(Text, nullable=False)
+
+
+class SavedScenario(Base):
+    __tablename__ = "saved_scenario"
+    id = Column(Text, primary_key=True)
+    owner_sub = Column(Text, nullable=False, index=True)
+    name = Column(Text, nullable=False)
+    budget = Column(BigInteger, nullable=False)
+    weights = Column(JSON, nullable=False)
+    total_cost = Column(BigInteger, nullable=False)
+    utilisation_pct = Column(Float, nullable=False)
+    selected_count = Column(Integer, nullable=False)
+    total_score = Column(Float, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class IngestionJob(Base):
+    __tablename__ = "ingestion_job"
+    job_id = Column(Text, primary_key=True)
+    dedup_key = Column(Text, nullable=False, unique=True, index=True)
+    source = Column(Text, nullable=False)
+    region = Column(Text, nullable=False)
+    dataset = Column(Text, nullable=False)
+    acquisition_date = Column(Text, nullable=False)
+    status = Column(Text, nullable=False, index=True)
+    retries = Column(Integer, nullable=False, default=0)
+    max_retries = Column(Integer, nullable=False, default=2)
+    error = Column(Text)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))

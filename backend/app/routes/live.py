@@ -1,7 +1,9 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from app.auth.supabase_auth import verify_supabase_token
+from app.db.session import get_db
 from app.ingestion.pipeline import create_job, get_jobs, get_last_refresh, update_job_status
 from app.ingestion.stac_ingest import check_ingestion_credentials
 
@@ -30,18 +32,22 @@ class TriggerRequest(BaseModel):
 
 
 @router.get("/api/live/jobs")
-def list_live_jobs():
+def list_live_jobs(db: Session = Depends(get_db)):
     return {
-        "last_refresh": get_last_refresh(),
+        "last_refresh": get_last_refresh(db),
         "credentials": check_ingestion_credentials(),
-        "jobs": get_jobs(),
+        "jobs": get_jobs(db),
     }
 
 
 @router.post("/api/live/trigger")
-async def trigger_ingestion(req: TriggerRequest, _user: dict = Depends(verify_supabase_token)):
+async def trigger_ingestion(
+    req: TriggerRequest,
+    _user: dict = Depends(verify_supabase_token),
+    db: Session = Depends(get_db),
+):
     try:
-        job = create_job(req.source, req.region, req.dataset, req.acquisition_date)
+        job = create_job(db, req.source, req.region, req.dataset, req.acquisition_date)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
 
@@ -50,6 +56,7 @@ async def trigger_ingestion(req: TriggerRequest, _user: dict = Depends(verify_su
     creds = check_ingestion_credentials()
     if not creds["copernicus_configured"]:
         failed = update_job_status(
+            db,
             job["job_id"],
             "FAILED",
             error="External Copernicus/GEE credentials not configured (PENDING).",
@@ -57,7 +64,7 @@ async def trigger_ingestion(req: TriggerRequest, _user: dict = Depends(verify_su
         await _broadcast({"event": "job_update", "job": failed})
         return failed
 
-    completed = update_job_status(job["job_id"], "COMPLETED")
+    completed = update_job_status(db, job["job_id"], "COMPLETED")
     await _broadcast({"event": "job_update", "job": completed})
     return completed
 
@@ -67,7 +74,7 @@ async def websocket_status(websocket: WebSocket):
     await websocket.accept()
     _WS_CLIENTS.append(websocket)
     try:
-        await websocket.send_json({"event": "connected", "last_refresh": get_last_refresh(), "jobs": get_jobs()})
+        await websocket.send_json({"event": "connected", "last_refresh": None, "jobs": []})
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:

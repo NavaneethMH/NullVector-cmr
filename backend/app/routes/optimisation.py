@@ -1,13 +1,15 @@
-from typing import Any, Dict, List
+from typing import Dict
+import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 from app.analysis.optimiser import allocate_interventions
 from app.auth.supabase_auth import verify_supabase_token
 from app.data_access import load_interventions
+from app.db.models import SavedScenario
+from app.db.session import get_db
 
 router = APIRouter(prefix="/api/optimisation", tags=["optimisation"])
-
-_SAVED_SCENARIOS: List[Dict[str, Any]] = []
 
 
 class ScenarioCreateRequest(BaseModel):
@@ -54,28 +56,56 @@ def post_allocate(req: AllocateRequest):
     }
 
 
+def _to_dict(row: SavedScenario) -> dict:
+    return {
+        "id": row.id,
+        "name": row.name,
+        "budget": row.budget,
+        "total_cost": row.total_cost,
+        "utilisation_pct": row.utilisation_pct,
+        "selected_count": row.selected_count,
+        "total_score": row.total_score,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
 @router.get("/scenarios")
-def list_scenarios(user: dict = Depends(verify_supabase_token)):
-    return {"scenarios": [s for s in _SAVED_SCENARIOS if s.get("owner_sub") == user.get("sub")]}
+def list_scenarios(
+    user: dict = Depends(verify_supabase_token),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(SavedScenario)
+        .filter(SavedScenario.owner_sub == user["sub"])
+        .order_by(SavedScenario.created_at.desc())
+        .all()
+    )
+    return {"scenarios": [_to_dict(r) for r in rows]}
 
 
 @router.post("/scenarios")
-def save_scenario(req: ScenarioCreateRequest, user: dict = Depends(verify_supabase_token)):
+def save_scenario(
+    req: ScenarioCreateRequest,
+    user: dict = Depends(verify_supabase_token),
+    db: Session = Depends(get_db),
+):
     items = load_interventions()
     try:
         result = allocate_interventions(items, budget=req.budget, weights=req.weights)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    entry = {
-        "id": f"SCN-{len(_SAVED_SCENARIOS) + 1:03d}",
-        "owner_sub": user.get("sub"),
-        "name": req.name.strip(),
-        "budget": req.budget,
-        "total_cost": result["total_cost"],
-        "utilisation_pct": result["utilisation_pct"],
-        "selected_count": len(result["selected"]),
-        "total_score": result["total_score"],
-    }
-    _SAVED_SCENARIOS.append(entry)
-    return entry
+    row = SavedScenario(
+        id=f"SCN-{uuid.uuid4().hex[:8]}",
+        owner_sub=user["sub"],
+        name=req.name.strip(),
+        budget=req.budget,
+        weights=req.weights,
+        total_cost=result["total_cost"],
+        utilisation_pct=result["utilisation_pct"],
+        selected_count=len(result["selected"]),
+        total_score=result["total_score"],
+    )
+    db.add(row)
+    db.flush()
+    return _to_dict(row)
