@@ -126,3 +126,21 @@ class LandcoverLabel(Base):
     notes = Column(Text)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     __table_args__ = (UniqueConstraint("point_id", "labeller_sub", name="uq_label_point_labeller"),)
+
+
+class TerraScanSubmission(Base):
+    """One screened photo: who sent it, where they say and the photo says it was taken, and where it is stored."""
+    __tablename__ = "terrascan_submission"
+    id = Column(Text, primary_key=True)
+    owner_sub = Column(Text, nullable=False, index=True)
+    filename = Column(Text, nullable=False)
+    image_format = Column(Text, nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    lat = Column(Float, nullable=False)
+    lon = Column(Float, nullable=False)
+    exif_lat = Column(Float)
+    exif_lon = Column(Float)
+    nearest_site_id = Column(Text)
+    distance_km = Column(Float)
+    storage_path = Column(Text)  # set only when the photo was really uploaded
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))

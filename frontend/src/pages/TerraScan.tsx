@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { API_BASE } from '../api/client'
+import { supabase } from '../lib/supabase'
 import { EvidenceBadge } from '../components/EvidenceBadge'
 import { Evidence } from '../types'
 import { moduleName } from '../lib/modules'
@@ -30,6 +31,8 @@ interface TerraScanResult {
   filename: string
   confirmed_location: { lat: number; lon: number }
   exif_coordinates: { lat: number; lon: number } | null
+  photo_stored: boolean
+  storage_note: string
   screening_indicators: { indicator: string; status: string; note: string }[]
   nearest_site_context: { site_id: string | null; name: string | null; module: string | null; distance_km: number | null }
   evidence: Evidence
@@ -66,7 +69,13 @@ export function TerraScan() {
     form.append('location_confirmed', String(confirmed))
 
     try {
-      const res = await fetch(`${API_BASE}/api/terrascan/screen`, { method: 'POST', body: form })
+      // Send the sign-in token, as every other request does, so the submission is saved under this person
+      const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
+      const res = await fetch(`${API_BASE}/api/terrascan/screen`, {
+        method: 'POST',
+        body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      })
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))
         throw new Error(typeof err.detail === 'string' ? err.detail : 'Screening failed. Check the photo and coordinates.')
@@ -120,6 +129,7 @@ export function TerraScan() {
             <div>
               <h2 className="text-xl font-bold">Screening result</h2>
               <p className="text-sm text-muted">{result.filename}</p>
+              <p className="text-sm text-muted">{result.storage_note}</p>
             </div>
             <EvidenceBadge evidence={result.evidence} />
           </div>

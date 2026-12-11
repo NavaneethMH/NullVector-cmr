@@ -64,6 +64,8 @@ test('TerraScan: a GPS photo at the right place is screened in plain words', asy
   await page.getByRole('heading', { name: 'Screening result' }).waitFor()
   await page.getByText(/Nearest monitored site/).waitFor()
   assert.doesNotMatch(await page.locator('main').innerText(), RAW_CODE, 'statuses should be words, not codes')
+  // The user is told plainly whether their photo was kept
+  await page.getByText(/photo was not kept|stored privately/i).first().waitFor({ timeout: 3000 })
   assert.deepEqual(problems, [])
 })
 
