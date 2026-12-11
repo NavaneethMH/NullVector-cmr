@@ -1,0 +1,10 @@
+{
+  "site_id": "methane-1",
+  "name": "Mittaganahalli–Bellahalli Landfill Area (Demo)",
+  "evidence_class": "SYNTHETIC",
+  "source": "Synthetic demo series (TROPOMI-scale 5.5x7 km pixel)",
+  "date_range": "2024-01-01 to 2024-06-30",
+  "valid_days": 35,
+  "total_days": 182,
+  "limitations": "Synthetic demonstration data. Satellite pixels (~5.5x7 km) are much larger than a single landfill; anomalies are area-level signals, not confirmed leaks."
+}

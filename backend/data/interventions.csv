@@ -1,0 +1,11 @@
+id,name,module,site,cost_inr,urgency,impact,confidence,feasibility,basis
+INT-01,Re-test nitrate at 6 high-risk borewells,aquatrace,aqua-1,50000,5,3,5,5,Estimated NABL-accredited lab testing cost (~INR 8000 per well)
+INT-02,Install community RO point-of-use unit,aquatrace,aqua-1,450000,4,5,4,4,Municipal small-scale RO unit procurement estimate
+INT-03,Seal abandoned open borewells near landfill,aquatrace,aqua-1,180000,4,4,3,4,District groundwater department capping estimate
+INT-04,Conduct ground-based methane flux survey,methanemap,methane-1,200000,3,3,3,4,Portable gas-analyser field survey team estimate (5 days)
+INT-05,Install interim landfill gas venting & flare,methanemap,methane-1,1800000,4,5,3,2,Municipal solid-waste engineering benchmark
+INT-06,Upgrade daily soil cover on active waste cells,methanemap,methane-1,350000,4,4,4,5,Standard urban local body landfill O&M rate
+INT-07,Native grass & shrub plantation (10 ha),mineregen,mine-1,1200000,3,4,4,4,State forest department afforestation norm (~INR 1.2L/ha)
+INT-08,Construct contour trenches for runoff control,mineregen,mine-1,600000,4,4,4,4,Watershed earthwork unit-rate estimate
+INT-09,Topsoil amendment & biochar pilot (5 ha),mineregen,mine-1,850000,3,4,3,3,Mine-reclamation research pilot estimate
+INT-10,Quarterly drone/satellite vegetation audit,mineregen,mine-1,120000,2,3,5,5,Commercial UAV/GIS survey quote

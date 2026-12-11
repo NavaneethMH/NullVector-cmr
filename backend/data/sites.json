@@ -1,0 +1,29 @@
+[
+  {
+    "id": "aqua-1",
+    "module": "aquatrace",
+    "name": "Bengaluru Urban Groundwater Cluster (Demo)",
+    "lat": 12.9716,
+    "lon": 77.5946,
+    "synthetic": true,
+    "region": "Bengaluru Urban, Karnataka"
+  },
+  {
+    "id": "methane-1",
+    "module": "methanemap",
+    "name": "Mittaganahalli–Bellahalli Landfill Area (Demo)",
+    "lat": 13.1005,
+    "lon": 77.6512,
+    "synthetic": true,
+    "region": "North Bengaluru, Karnataka"
+  },
+  {
+    "id": "mine-1",
+    "module": "mineregen",
+    "name": "Ballari Iron-Ore Mining Belt (Demo)",
+    "lat": 15.1394,
+    "lon": 76.9214,
+    "synthetic": true,
+    "region": "Ballari, Karnataka"
+  }
+]

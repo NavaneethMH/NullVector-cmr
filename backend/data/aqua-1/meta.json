@@ -1,0 +1,9 @@
+{
+  "site_id": "aqua-1",
+  "name": "Bengaluru Urban Groundwater Cluster (Demo)",
+  "evidence_class": "SYNTHETIC",
+  "source": "Synthetic demo dataset (modeled on BIS IS 10500:2012 ranges)",
+  "date": "2024-02-15",
+  "coverage": "22 wells, Bengaluru Urban",
+  "limitations": "Synthetic demonstration data; not real CGWB measurements and does not certify household water safety."
+}

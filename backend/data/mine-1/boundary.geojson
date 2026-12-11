@@ -1,0 +1,13 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "site_id": "mine-1", "name": "Ballari Iron-Ore Mining Belt (Demo)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[76.89, 15.11], [76.95, 15.11], [76.95, 15.17], [76.89, 15.17], [76.89, 15.11]]]
+      }
+    }
+  ]
+}

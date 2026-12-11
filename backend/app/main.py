@@ -1,0 +1,38 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from app.models import HealthResponse
+from app.routes import sites
+
+load_dotenv()
+
+app = FastAPI(
+    title="TerraSentinel API",
+    version="0.1",
+    description="AI-Powered Environmental Risk Intelligence and Intervention Optimisation Platform",
+)
+
+allowed_origins_raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
+allowed_origins = [o.strip() for o in allowed_origins_raw.split(",") if o.strip()]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+data_dir = Path(os.getenv("DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+if data_dir.exists():
+    app.mount("/static", StaticFiles(directory=str(data_dir)), name="static")
+
+app.include_router(sites.router)
+
+
+@app.get("/api/health", response_model=HealthResponse, tags=["health"])
+def health_check():
+    return HealthResponse(status="ok", version="0.1")
