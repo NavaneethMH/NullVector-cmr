@@ -1,0 +1,50 @@
+# Keeps the satellite trends current: every Monday it fetches new Sentinel-2 and
+# Sentinel-5P passes, retrains and re-tests the forecasts, and commits the results.
+# The sources need no keys. Scheduled runs only happen on the default branch.
+name: Refresh satellite data
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"  # Mondays 03:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-satellite-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-live.txt
+      - run: pip install -r requirements-live.txt
+      - name: Fetch new vegetation passes (Sentinel-2)
+        run: python scripts/live_data/fetch_mine_ndvi.py
+      - name: Fetch new methane passes (Sentinel-5P)
+        run: python scripts/live_data/fetch_landfill_methane.py
+      - name: Retrain and re-test the forecasts
+        run: python scripts/live_data/train_forecasts.py
+      - name: Commit if anything changed
+        working-directory: .
+        run: |
+          git add backend/data/live docs/FORECAST-REPORT.md
+          if git diff --cached --quiet; then
+            echo "No new data."
+          else
+            git config user.name "terrasentinel-data-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Refresh satellite data and forecasts"
+            git push
+          fi

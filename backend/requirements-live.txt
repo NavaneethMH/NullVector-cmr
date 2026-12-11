@@ -1,0 +1,9 @@
+# Fetch real satellite series and train the forecasts (backend/scripts/live_data)
+numpy==2.2.1
+scikit-learn==1.6.1
+pystac-client==0.9.1
+rasterio==1.5.2
+shapely==2.2.0
+h5py==3.16.0
+planetary-computer==1.0.0
+requests==2.34.2

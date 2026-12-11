@@ -11,6 +11,7 @@ const NAV = [
   { to: '/aquatrace', label: 'AquaTrace' },
   { to: '/methanemap', label: 'MethaneMap' },
   { to: '/mineregen', label: 'MineRegen' },
+  { to: '/trends', label: 'Trends' },
   { to: '/optimise', label: 'Optimise' },
   { to: '/terrascan', label: 'TerraScan' },
   { to: '/about', label: 'About' },
@@ -57,11 +58,11 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-[1000] border-b border-line bg-paper">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
-        <div className="flex items-center gap-7">
+        <div className="flex items-center gap-6">
           <NavLink to="/explore" className="font-display text-lg font-bold text-ink" style={{ fontStretch: '88%' }}>
             TerraSentinel
           </NavLink>
-          <nav className="hidden items-center gap-5 xl:flex" aria-label="Main">
+          <nav className="hidden items-center gap-4 whitespace-nowrap xl:flex" aria-label="Main">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} className={linkClass}>
                 {item.label}
@@ -70,8 +71,7 @@ export function TopBar() {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-3 xl:flex">
-          <LiveStatusBadge />
+        <div className="hidden items-center gap-3 whitespace-nowrap xl:flex">
           <ModeToggle />
           <span className="text-xs text-muted capitalize">
             {role}{isDemoMode ? ' (demo)' : ''}

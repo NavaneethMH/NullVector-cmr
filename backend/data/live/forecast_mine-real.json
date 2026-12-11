@@ -1,0 +1,585 @@
+{
+ "site": "mine-real",
+ "title": "Vegetation over a mapped mine near Ballari",
+ "place": "Mining area #5748 in Maus et al. (2022), about 45 km\u00b2, Ballari district, Karnataka",
+ "variable": "Mean NDVI of clear pixels",
+ "unit": "NDVI",
+ "source": "Sentinel-2 L2A via Earth Search (Element 84); mine outline: Maus et al. 2022, doi:10.1594/PANGAEA.942325",
+ "licence": "Copernicus Sentinel data (free and open); mine outline CC BY-SA 4.0",
+ "generated_at": "2026-12-11T20:22:00+00:00",
+ "latest_observation": "2026-12-01",
+ "data_age_days": 10,
+ "stale": false,
+ "evidence": {
+  "history": "OBSERVED",
+  "forecast": "MODELLED"
+ },
+ "history": [
+  {
+   "month": "2017-01",
+   "value": 0.1041,
+   "passes": 1
+  },
+  {
+   "month": "2017-02",
+   "value": 0.1198,
+   "passes": 1
+  },
+  {
+   "month": "2017-03",
+   "value": 0.1164,
+   "passes": 2
+  },
+  {
+   "month": "2017-04",
+   "value": 0.1243,
+   "passes": 1
+  },
+  {
+   "month": "2017-05",
+   "value": 0.1192,
+   "passes": 2
+  },
+  {
+   "month": "2017-07",
+   "value": 0.1302,
+   "passes": 1
+  },
+  {
+   "month": "2017-10",
+   "value": 0.3381,
+   "passes": 1
+  },
+  {
+   "month": "2017-11",
+   "value": 0.298,
+   "passes": 1
+  },
+  {
+   "month": "2017-12",
+   "value": 0.1961,
+   "passes": 3
+  },
+  {
+   "month": "2018-01",
+   "value": 0.1315,
+   "passes": 5
+  },
+  {
+   "month": "2018-02",
+   "value": 0.1643,
+   "passes": 4
+  },
+  {
+   "month": "2018-03",
+   "value": 0.1665,
+   "passes": 5
+  },
+  {
+   "month": "2018-04",
+   "value": 0.1476,
+   "passes": 6
+  },
+  {
+   "month": "2018-05",
+   "value": 0.1466,
+   "passes": 3
+  },
+  {
+   "month": "2018-06",
+   "value": 0.2567,
+   "passes": 1
+  },
+  {
+   "month": "2018-08",
+   "value": 0.2107,
+   "passes": 1
+  },
+  {
+   "month": "2018-09",
+   "value": 0.2057,
+   "passes": 3
+  },
+  {
+   "month": "2018-10",
+   "value": 0.2503,
+   "passes": 4
+  },
+  {
+   "month": "2018-11",
+   "value": 0.227,
+   "passes": 3
+  },
+  {
+   "month": "2018-12",
+   "value": 0.1207,
+   "passes": 3
+  },
+  {
+   "month": "2019-01",
+   "value": 0.1013,
+   "passes": 4
+  },
+  {
+   "month": "2019-02",
+   "value": 0.1456,
+   "passes": 6
+  },
+  {
+   "month": "2019-03",
+   "value": 0.129,
+   "passes": 6
+  },
+  {
+   "month": "2019-04",
+   "value": 0.1293,
+   "passes": 5
+  },
+  {
+   "month": "2019-05",
+   "value": 0.1358,
+   "passes": 3
+  },
+  {
+   "month": "2019-06",
+   "value": 0.1375,
+   "passes": 1
+  },
+  {
+   "month": "2019-08",
+   "value": 0.1243,
+   "passes": 1
+  },
+  {
+   "month": "2019-10",
+   "value": 0.3239,
+   "passes": 1
+  },
+  {
+   "month": "2019-11",
+   "value": 0.3431,
+   "passes": 2
+  },
+  {
+   "month": "2019-12",
+   "value": 0.2911,
+   "passes": 1
+  },
+  {
+   "month": "2020-01",
+   "value": 0.2051,
+   "passes": 4
+  },
+  {
+   "month": "2020-02",
+   "value": 0.166,
+   "passes": 5
+  },
+  {
+   "month": "2020-03",
+   "value": 0.1674,
+   "passes": 5
+  },
+  {
+   "month": "2020-04",
+   "value": 0.1917,
+   "passes": 5
+  },
+  {
+   "month": "2020-05",
+   "value": 0.1716,
+   "passes": 3
+  },
+  {
+   "month": "2020-06",
+   "value": 0.2053,
+   "passes": 3
+  },
+  {
+   "month": "2020-10",
+   "value": 0.3996,
+   "passes": 2
+  },
+  {
+   "month": "2020-11",
+   "value": 0.3518,
+   "passes": 2
+  },
+  {
+   "month": "2020-12",
+   "value": 0.281,
+   "passes": 2
+  },
+  {
+   "month": "2021-01",
+   "value": 0.2105,
+   "passes": 3
+  },
+  {
+   "month": "2021-02",
+   "value": 0.1862,
+   "passes": 5
+  },
+  {
+   "month": "2021-03",
+   "value": 0.1764,
+   "passes": 3
+  },
+  {
+   "month": "2021-04",
+   "value": 0.1795,
+   "passes": 6
+  },
+  {
+   "month": "2021-05",
+   "value": 0.1986,
+   "passes": 4
+  },
+  {
+   "month": "2021-06",
+   "value": 0.2707,
+   "passes": 2
+  },
+  {
+   "month": "2021-09",
+   "value": 0.3674,
+   "passes": 1
+  },
+  {
+   "month": "2021-10",
+   "value": 0.3308,
+   "passes": 1
+  },
+  {
+   "month": "2021-12",
+   "value": 0.2724,
+   "passes": 4
+  },
+  {
+   "month": "2022-01",
+   "value": 0.1925,
+   "passes": 4
+  },
+  {
+   "month": "2022-02",
+   "value": 0.1731,
+   "passes": 5
+  },
+  {
+   "month": "2022-03",
+   "value": 0.1851,
+   "passes": 5
+  },
+  {
+   "month": "2022-04",
+   "value": 0.2065,
+   "passes": 3
+  },
+  {
+   "month": "2022-05",
+   "value": 0.2251,
+   "passes": 3
+  },
+  {
+   "month": "2022-06",
+   "value": 0.3034,
+   "passes": 1
+  },
+  {
+   "month": "2022-07",
+   "value": 0.2934,
+   "passes": 2
+  },
+  {
+   "month": "2022-10",
+   "value": 0.3806,
+   "passes": 2
+  },
+  {
+   "month": "2022-11",
+   "value": 0.289,
+   "passes": 1
+  },
+  {
+   "month": "2022-12",
+   "value": 0.2407,
+   "passes": 3
+  },
+  {
+   "month": "2023-01",
+   "value": 0.2114,
+   "passes": 4
+  },
+  {
+   "month": "2023-02",
+   "value": 0.1699,
+   "passes": 5
+  },
+  {
+   "month": "2023-03",
+   "value": 0.1797,
+   "passes": 4
+  },
+  {
+   "month": "2023-04",
+   "value": 0.1764,
+   "passes": 6
+  },
+  {
+   "month": "2023-05",
+   "value": 0.2175,
+   "passes": 6
+  },
+  {
+   "month": "2023-06",
+   "value": 0.1918,
+   "passes": 2
+  },
+  {
+   "month": "2023-10",
+   "value": 0.217,
+   "passes": 3
+  },
+  {
+   "month": "2023-11",
+   "value": 0.1536,
+   "passes": 1
+  },
+  {
+   "month": "2023-12",
+   "value": 0.1733,
+   "passes": 1
+  },
+  {
+   "month": "2024-01",
+   "value": 0.1308,
+   "passes": 6
+  },
+  {
+   "month": "2024-02",
+   "value": 0.1485,
+   "passes": 4
+  },
+  {
+   "month": "2024-03",
+   "value": 0.1334,
+   "passes": 7
+  },
+  {
+   "month": "2024-04",
+   "value": 0.1272,
+   "passes": 5
+  },
+  {
+   "month": "2024-05",
+   "value": 0.1365,
+   "passes": 3
+  },
+  {
+   "month": "2024-10",
+   "value": 0.3845,
+   "passes": 1
+  },
+  {
+   "month": "2024-11",
+   "value": 0.3266,
+   "passes": 2
+  },
+  {
+   "month": "2024-12",
+   "value": 0.2575,
+   "passes": 2
+  },
+  {
+   "month": "2025-01",
+   "value": 0.207,
+   "passes": 5
+  },
+  {
+   "month": "2025-02",
+   "value": 0.1713,
+   "passes": 5
+  },
+  {
+   "month": "2025-03",
+   "value": 0.1782,
+   "passes": 8
+  },
+  {
+   "month": "2025-04",
+   "value": 0.1882,
+   "passes": 7
+  },
+  {
+   "month": "2025-05",
+   "value": 0.2156,
+   "passes": 3
+  },
+  {
+   "month": "2025-10",
+   "value": 0.3583,
+   "passes": 1
+  },
+  {
+   "month": "2025-11",
+   "value": 0.3115,
+   "passes": 2
+  },
+  {
+   "month": "2025-12",
+   "value": 0.2097,
+   "passes": 6
+  },
+  {
+   "month": "2026-01",
+   "value": 0.156,
+   "passes": 5
+  },
+  {
+   "month": "2026-02",
+   "value": 0.1511,
+   "passes": 5
+  },
+  {
+   "month": "2026-03",
+   "value": 0.1797,
+   "passes": 8
+  },
+  {
+   "month": "2026-04",
+   "value": 0.1778,
+   "passes": 6
+  },
+  {
+   "month": "2026-05",
+   "value": 0.1908,
+   "passes": 4
+  },
+  {
+   "month": "2026-06",
+   "value": 0.2385,
+   "passes": 1
+  },
+  {
+   "month": "2026-07",
+   "value": 0.223,
+   "passes": 1
+  },
+  {
+   "month": "2026-09",
+   "value": 0.2031,
+   "passes": 3
+  },
+  {
+   "month": "2026-10",
+   "value": 0.2539,
+   "passes": 1
+  },
+  {
+   "month": "2026-11",
+   "value": 0.1799,
+   "passes": 3
+  },
+  {
+   "month": "2026-12",
+   "value": 0.1621,
+   "passes": 1
+  }
+ ],
+ "forecast": [
+  {
+   "month": "2027-01",
+   "value": 0.188,
+   "low": 0.1057,
+   "high": 0.2047
+  },
+  {
+   "month": "2027-02",
+   "value": 0.1635,
+   "low": 0.0743,
+   "high": 0.18
+  },
+  {
+   "month": "2027-03",
+   "value": 0.1708,
+   "low": 0.0792,
+   "high": 0.1872
+  },
+  {
+   "month": "2027-04",
+   "value": 0.1914,
+   "low": 0.0971,
+   "high": 0.2083
+  },
+  {
+   "month": "2027-05",
+   "value": 0.2056,
+   "low": 0.1097,
+   "high": 0.2228
+  },
+  {
+   "month": "2027-06",
+   "value": 0.2122,
+   "low": 0.1155,
+   "high": 0.2298
+  }
+ ],
+ "benchmark": {
+  "test_window": "2026-01 to 2026-12",
+  "validation": "forecasts 1-6 months ahead from each of the 24 months before the test window",
+  "chosen": "Trend + seasonal regression",
+  "models": [
+   {
+    "name": "Same month last year (baseline)",
+    "validation_mae": 0.0698,
+    "test_mae": 0.0612,
+    "test_rmse": 0.0788,
+    "test_bias": -0.0524,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": 0.0
+   },
+   {
+    "name": "Average of last 3 months (baseline)",
+    "validation_mae": 0.0909,
+    "test_mae": 0.1008,
+    "test_rmse": 0.1059,
+    "test_bias": -0.1008,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": -0.647
+   },
+   {
+    "name": "Average for that calendar month (baseline)",
+    "validation_mae": 0.0339,
+    "test_mae": 0.0388,
+    "test_rmse": 0.0523,
+    "test_bias": -0.0254,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": 0.366
+   },
+   {
+    "name": "Trend + seasonal regression",
+    "validation_mae": 0.0276,
+    "test_mae": 0.0584,
+    "test_rmse": 0.0743,
+    "test_bias": -0.0567,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": 0.046
+   },
+   {
+    "name": "Gradient boosting",
+    "validation_mae": 0.0533,
+    "test_mae": 0.0467,
+    "test_rmse": 0.062,
+    "test_bias": -0.0466,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": 0.237
+   }
+  ]
+ },
+ "limitations": [
+  "NDVI measures greenness only. Weeds or crops can raise it without real land recovery.",
+  "It says nothing about soil or water contamination.",
+  "Monsoon months often have no clear pass, so some months are missing.",
+  "A forecast continues past patterns; it cannot know about new mining or restoration work."
+ ]
+}
