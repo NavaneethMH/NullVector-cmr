@@ -34,6 +34,9 @@ interface LiveFeed {
 
 const Ctx = createContext<LiveFeed | null>(null)
 
+// Hosts without WebSockets (such as Vercel functions) set VITE_LIVE_SOCKET=off at build time
+export const SOCKET_ENABLED = import.meta.env.VITE_LIVE_SOCKET !== 'off'
+
 const PING_EVERY = 20_000
 // If nothing at all (not even a pong) arrives for this long, the link is treated as dead
 const SILENCE_LIMIT = 45_000
@@ -41,7 +44,7 @@ const SILENCE_LIMIT = 45_000
 // One WebSocket for the whole app. Before this, every badge opened its own socket
 // and never reconnected after a drop.
 export function LiveFeedProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<Status>('connecting')
+  const [status, setStatus] = useState<Status>(SOCKET_ENABLED ? 'connecting' : 'offline')
   const [jobs, setJobs] = useState<IngestionJob[] | null>(null)
   const [jobsError, setJobsError] = useState<string | null>(null)
   const [lastRefresh, setLastRefresh] = useState<string | null>(null)
@@ -78,6 +81,7 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const connect = useCallback(() => {
+    if (!SOCKET_ENABLED) return
     window.clearTimeout(retryTimer.current)
     wsRef.current?.close()
     setStatus('connecting')
