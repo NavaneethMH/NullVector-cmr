@@ -1,26 +1,129 @@
-import { createContext, useContext, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import type { Session, User } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
 
 export type UserRole = 'citizen' | 'researcher' | 'agency' | 'admin'
 
+const VALID_ROLES: UserRole[] = ['citizen', 'researcher', 'agency', 'admin']
+
+function extractRole(user: User | null): UserRole {
+  const raw = (user?.user_metadata?.role as string) || 'citizen'
+  return VALID_ROLES.includes(raw as UserRole) ? (raw as UserRole) : 'citizen'
+}
+
 interface AuthContextValue {
+  user: User | null
+  session: Session | null
   role: UserRole
-  setRole: (r: UserRole) => void
   isAuthenticated: boolean
+  isDemoMode: boolean
+  isLoading: boolean
+  login: (email: string, password: string) => Promise<{ error: string | null }>
+  register: (email: string, password: string, role?: UserRole) => Promise<{ error: string | null }>
+  logout: () => Promise<void>
+  enterDemoMode: (role?: UserRole) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const saved = (sessionStorage.getItem('ts_role') as UserRole) || 'citizen'
-  const [role, setRoleState] = useState<UserRole>(saved)
+  const [user, setUser] = useState<User | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(
+    sessionStorage.getItem('ts_demo_auth') === 'true'
+  )
+  const [demoRole, setDemoRole] = useState<UserRole>(
+    (sessionStorage.getItem('ts_role') as UserRole) || 'citizen'
+  )
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(supabase))
 
-  const setRole = (r: UserRole) => {
-    sessionStorage.setItem('ts_role', r)
-    setRoleState(r)
+  useEffect(() => {
+    if (!supabase) {
+      setIsLoading(false)
+      return
+    }
+
+    let mounted = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return
+      setSession(data.session)
+      setUser(data.session?.user ?? null)
+      setIsLoading(false)
+    })
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return
+      setSession(nextSession)
+      setUser(nextSession?.user ?? null)
+      if (nextSession) {
+        setIsDemoMode(false)
+        sessionStorage.removeItem('ts_demo_auth')
+      }
+      setIsLoading(false)
+    })
+
+    return () => {
+      mounted = false
+      listener.subscription.unsubscribe()
+    }
+  }, [])
+
+  const login = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: 'Supabase is not configured. Use Demo Mode or configure VITE_SUPABASE_URL.' }
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    return { error: error ? error.message : null }
   }
 
+  const register = async (email: string, password: string, role: UserRole = 'citizen') => {
+    if (!supabase) {
+      return { error: 'Supabase is not configured.' }
+    }
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { role } },
+    })
+    return { error: error ? error.message : null }
+  }
+
+  const logout = async () => {
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
+    setUser(null)
+    setSession(null)
+    setIsDemoMode(false)
+    sessionStorage.removeItem('ts_demo_auth')
+    sessionStorage.removeItem('ts_role')
+  }
+
+  const enterDemoMode = (r: UserRole = 'citizen') => {
+    sessionStorage.setItem('ts_demo_auth', 'true')
+    sessionStorage.setItem('ts_role', r)
+    setDemoRole(r)
+    setIsDemoMode(true)
+  }
+
+  const role: UserRole = user ? extractRole(user) : demoRole
+  const isAuthenticated = Boolean(session?.access_token) || isDemoMode
+
   return (
-    <AuthContext.Provider value={{ role, setRole, isAuthenticated: true }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        role,
+        isAuthenticated,
+        isDemoMode,
+        isLoading,
+        login,
+        register,
+        logout,
+        enterDemoMode,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

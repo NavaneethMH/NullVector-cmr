@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useMode } from '../context/ModeContext'
 import { LiveStatusBadge } from './LiveStatusBadge'
 
@@ -15,6 +16,13 @@ const NAV = [
 
 export function TopBar() {
   const { mode, setMode } = useMode()
+  const { role, isDemoMode, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
@@ -64,6 +72,16 @@ export function TopBar() {
             Technical
           </button>
           </div>
+          <span className="hidden md:inline-block text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 capitalize">
+            {role}{isDemoMode ? ' (demo)' : ''}
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 border border-slate-200"
+          >
+            Sign out
+          </button>
         </div>
       </div>
     </header>

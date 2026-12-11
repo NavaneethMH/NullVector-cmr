@@ -2,16 +2,19 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { MotionConfig, motion } from 'framer-motion'
 import { TopBar } from './components/TopBar'
+import { ProtectedRoute } from './components/ProtectedRoute'
 import { LoadingState } from './components/States'
 import { AuthProvider } from './context/AuthContext'
 import { ModeProvider } from './context/ModeContext'
 import { RegionProvider } from './context/RegionContext'
 import { About } from './pages/About'
 import { AquaTrace } from './pages/AquaTrace'
+import { Login } from './pages/Login'
 import { MethaneMap } from './pages/MethaneMap'
 import { MineRegen } from './pages/MineRegen'
 import { Optimise } from './pages/Optimise'
 import { Overview } from './pages/Overview'
+import { Register } from './pages/Register'
 import { TerraScan } from './pages/TerraScan'
 import { Welcome } from './pages/Welcome'
 
@@ -41,13 +44,15 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Welcome />} />
-            <Route path="/overview" element={<Layout><Overview /></Layout>} />
-            <Route path="/aquatrace" element={<Layout><AquaTrace /></Layout>} />
-            <Route path="/methanemap" element={<Layout><MethaneMap /></Layout>} />
-            <Route path="/mineregen" element={<Layout><MineRegen /></Layout>} />
-            <Route path="/optimise" element={<Layout><Optimise /></Layout>} />
-            <Route path="/terrascan" element={<Layout><TerraScan /></Layout>} />
-            <Route path="/map3d" element={<Layout><Suspense fallback={<LoadingState />}><Map3D /></Suspense></Layout>} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/overview" element={<ProtectedRoute><Layout><Overview /></Layout></ProtectedRoute>} />
+            <Route path="/aquatrace" element={<ProtectedRoute><Layout><AquaTrace /></Layout></ProtectedRoute>} />
+            <Route path="/methanemap" element={<ProtectedRoute><Layout><MethaneMap /></Layout></ProtectedRoute>} />
+            <Route path="/mineregen" element={<ProtectedRoute><Layout><MineRegen /></Layout></ProtectedRoute>} />
+            <Route path="/optimise" element={<ProtectedRoute><Layout><Optimise /></Layout></ProtectedRoute>} />
+            <Route path="/terrascan" element={<ProtectedRoute><Layout><TerraScan /></Layout></ProtectedRoute>} />
+            <Route path="/map3d" element={<ProtectedRoute><Layout><Suspense fallback={<LoadingState />}><Map3D /></Suspense></Layout></ProtectedRoute>} />
             <Route path="/about" element={<Layout><About /></Layout>} />
           <Route
             path="*"
