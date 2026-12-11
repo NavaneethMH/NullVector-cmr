@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useMode } from '../context/ModeContext'
+import { LiveStatusBadge } from './LiveStatusBadge'
 
 const NAV = [
   { to: '/overview', label: 'Overview' },
@@ -39,7 +40,9 @@ export function TopBar() {
           </nav>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 shrink-0" role="group" aria-label="User mode">
+        <div className="flex items-center gap-2 shrink-0">
+          <LiveStatusBadge />
+          <div className="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100" role="group" aria-label="User mode">
           <button
             type="button"
             aria-pressed={mode === 'public'}
@@ -60,6 +63,7 @@ export function TopBar() {
           >
             Technical
           </button>
+          </div>
         </div>
       </div>
     </header>
