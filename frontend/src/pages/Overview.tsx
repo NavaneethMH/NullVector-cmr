@@ -96,7 +96,7 @@ export function Overview() {
             return (
               <Link key={c.key} to={m.path} className="group block h-full hover:border-ink/40 rounded-md border border-line bg-surface p-5" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold group-hover:underline">{m.name}</span>
+                  <h2 className="font-semibold group-hover:underline">{m.name}</h2>
                   <span className={`text-sm ${m.text}`}>{m.subject}</span>
                 </div>
                 <div className="mt-4 flex items-baseline gap-2">

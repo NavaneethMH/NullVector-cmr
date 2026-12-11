@@ -408,6 +408,10 @@ export function AquaTrace() {
                 Upload wells CSV
                 <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" />
               </label>
+              <p className="w-full text-xs text-muted">
+                The file needs the columns well_id, lat, lon, sample_date, and any of ph, tds, nitrate, fluoride,
+                arsenic, lead (in mg/L; pH has no unit). Leave a value blank if it was not measured.
+              </p>
               {uploadError && <p className="w-full text-sm text-danger" role="alert">{uploadError}</p>}
             </div>
           )}
