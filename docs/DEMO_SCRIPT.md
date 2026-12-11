@@ -46,4 +46,4 @@ cannot prove."
 - **Settings**: model registry with live metrics and system health.
 - **AquaTrace**: interpolation heat surface + exceedance flags.
 - **MineRegen**: NDVI trend + explainable restoration-priority factors.
-- Architecture: FastAPI + PostgreSQL/PostGIS + React/TS; 67 automated tests (54 backend, 13 frontend).
+- Architecture: FastAPI + PostgreSQL/PostGIS + React/TS; 94 automated tests (81 backend, 13 frontend).

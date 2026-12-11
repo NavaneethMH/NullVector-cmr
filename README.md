@@ -74,7 +74,7 @@ terrasentinel/
 │   │       ├── mine/         # spectral assessment + classifier
 │   │       ├── intelligence/ # scoring engine, Sentinel AI, hotspot DBSCAN
 │   │       └── optimizer/    # OR-Tools knapsack
-│   ├── tests/                # 54 pytest tests
+│   ├── tests/                # 81 pytest tests
 │   ├── alembic.ini
 │   ├── requirements.txt
 │   └── .env.example
@@ -155,7 +155,7 @@ Open http://localhost:5173. Vite proxies `/api` to `http://127.0.0.1:8000`.
 ## 6. Testing
 
 ```powershell
-# Backend (54 tests: API, DB models, ML, geospatial interpolation, optimizer, E2E)
+# Backend (81 tests: API, DB models, ML, geospatial interpolation, optimizer, middleware, E2E)
 cd C:\ts1\backend
 $env:PYTHONPATH = "C:\ts1\backend"
 python -m pytest
