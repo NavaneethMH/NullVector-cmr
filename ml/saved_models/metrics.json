@@ -1,0 +1,28 @@
+{
+  "note": "Metrics measured on synthetic demo holdout data, not real environmental datasets.",
+  "methane": {
+    "mae": 0.0548,
+    "r2": 0.7296,
+    "n_train": 525,
+    "n_test": 175,
+    "dataset": "synthetic-demo-methane-v1"
+  },
+  "aqua": {
+    "mae": 0.0456,
+    "r2": 0.6751,
+    "n_train": 600,
+    "n_test": 200,
+    "dataset": "synthetic-demo-aqua-v1"
+  },
+  "mine": {
+    "accuracy": 0.9822,
+    "f1_macro": 0.9665,
+    "classes": [
+      "bare_soil",
+      "mining_disturbance",
+      "vegetation",
+      "water"
+    ],
+    "dataset": "synthetic-demo-mine-spectral-v1"
+  }
+}

@@ -1,0 +1,1 @@
+"""MethaneMap module."""

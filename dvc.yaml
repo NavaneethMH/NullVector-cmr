@@ -1,0 +1,20 @@
+# DVC pipeline definition (optional - install dvc to use).
+# Run from the repository root:  dvc repro
+stages:
+  prepare_features:
+    cmd: python ml/preprocessing/prepare_features.py
+    deps:
+      - ml/preprocessing/prepare_features.py
+      - backend/app
+    outs:
+      - data/processed/methane_features.csv
+      - data/processed/aqua_features.csv
+      - data/processed/mine_features.csv
+
+  train:
+    cmd: python ml/train_all.py
+    deps:
+      - ml/train_all.py
+      - backend/app/modules
+    outs:
+      - ml/saved_models/metrics.json
