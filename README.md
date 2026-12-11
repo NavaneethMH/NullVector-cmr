@@ -23,9 +23,25 @@ a **what-if simulator**, interactive geospatial maps and automated report genera
   PostGIS geometry, so risk is normalised onto one 0-100 scale with transparent factors.
 - **Real models, honest data** - XGBoost, RandomForest and a spectral land-cover classifier are
   actually trained and served. The demo training data is **synthetic and clearly labelled**;
-  every prediction response states it is an estimate, never a measurement.
+  every prediction response states it is an estimate, never a measurement, and reports its
+  uncertainty and limitations. See [docs/ML_AUDIT.md](docs/ML_AUDIT.md) and
+  [docs/MODEL_CARDS.md](docs/MODEL_CARDS.md).
 - **Decision support, not dashboards** - Sentinel AI triages the portfolio, the OR-Tools optimiser
   allocates budgets, and reports capture the full evidence chain.
+
+## 2.1 Model credibility & provenance
+
+| Concern | How it is handled |
+| --- | --- |
+| Data provenance | `ml/datasets/<key>.csv` + optional `.meta.json` sidecar; synthetic generator otherwise. Provenance is stored with each model and shown in model cards. |
+| Train/test split | 75/25 holdout with fixed seeds; stratified for the classifier. |
+| Evaluation | MAE / RMSE / R² / baseline for regressors; accuracy / balanced accuracy / macro-F1 / majority baseline for the classifier. Metrics are measured, never hardcoded. |
+| Uncertainty | Methane: MAE band. Aqua: ±1.96σ across RandomForest trees. Mine class: probability margin + entropy. Kriging: variance surface. |
+| Confidence | Documented heuristics (`confidence_basis` in every response) - **not** calibrated probabilities. |
+| Persistence | joblib artefact + JSON metadata sidecar in `ml/saved_models`, feature-schema validated at load; stale artefacts are rejected and retrained. |
+| Reproducibility | Fixed seeds, deterministic inference, metadata records seed, test size, algorithm and data provenance. |
+| Assumed inputs | Every defaulted input is listed in `assumed_inputs` / `inputs_used` provenance in the API response. |
+| Limitations | Stored in model metadata and returned with predictions; summarised in the model cards. |
 
 ## 2. Tech stack
 

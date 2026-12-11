@@ -46,3 +46,36 @@ export function LimitationNote({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+export interface UncertaintyInfo {
+  method?: string;
+  lower?: number;
+  upper?: number;
+  band_score_points?: number;
+  tree_std_score_points?: number;
+  n_trees?: number;
+  basis?: string;
+}
+
+export function UncertaintyNote({ uncertainty }: { uncertainty?: UncertaintyInfo | null }) {
+  if (!uncertainty) return null;
+  const hasRange = uncertainty.lower != null && uncertainty.upper != null;
+  return (
+    <div className="rounded-lg border border-violet-500/20 bg-violet-500/[0.04] px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+        <span className="font-semibold uppercase tracking-wider text-violet-300">
+          Uncertainty · {String(uncertainty.method || "n/a").replaceAll("_", " ")}
+        </span>
+        {hasRange && (
+          <span className="font-mono text-violet-100/80">
+            {uncertainty.lower!.toFixed(1)} – {uncertainty.upper!.toFixed(1)} / 100
+          </span>
+        )}
+        {uncertainty.n_trees && <span className="text-muted-foreground">{uncertainty.n_trees} trees</span>}
+      </div>
+      {uncertainty.basis && (
+        <p className="mt-1 text-[10px] leading-relaxed text-violet-100/50">{uncertainty.basis}</p>
+      )}
+    </div>
+  );
+}

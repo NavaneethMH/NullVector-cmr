@@ -1,25 +1,34 @@
 """AquaTrace ML: groundwater contamination risk + spatial interpolation.
 
+Pipeline
+--------
+preprocessing -> train/test split -> RandomForest regressor -> holdout
+evaluation (MAE / RMSE / R² / baseline) -> persistence (joblib + metadata)
+-> reproducible inference with per-tree uncertainty and indicator
+attribution -> ordinary kriging (PyKrige) or IDW for spatial surfaces.
+
 HONESTY NOTE
 ------------
 Predictions are model estimates from water-quality indicators. They are
-never presented as laboratory-confirmed results. The training data is
-SYNTHETIC demo data derived from domain-informed assumptions based on
-common Indian groundwater quality standards (BIS 10500 indicative limits);
-the model itself is a real RandomForest trained on it.
-
-Spatial interpolation uses ordinary kriging when PyKrige is installed,
-otherwise inverse-distance weighting (IDW) is used and clearly labelled.
+never presented as laboratory-confirmed results. Training data is SYNTHETIC
+unless a curated CSV is placed in ``ml/datasets/aqua_training.csv``; the
+provenance is recorded and exposed by the API. The model itself is a real
+RandomForest trained on whatever data is loaded.
 """
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from app.modules.common.model_store import ModelBundle, load_model, save_model
+from app.modules.common.training_data import load_or_generate
+
 MODEL_NAME = "random-forest"
-MODEL_VERSION = "aqua-risk-v1.0.0"
+MODEL_VERSION = "aqua-risk-v1.2.0"
+ARTIFACT_NAME = "aqua_rf"
+DATASET_KEY = "aqua_training"
 
 FEATURES: List[str] = ["ph", "tds", "conductivity", "nitrate", "fluoride", "arsenic", "iron", "chloride"]
 
@@ -46,6 +55,20 @@ LIMITS = {
     "chloride": (None, 250),
 }
 
+LIMITATIONS: List[str] = [
+    "Model estimate from water-quality indicators - NOT laboratory-confirmed results.",
+    "Trained on labelled synthetic demo data; performance on real groundwater is unproven.",
+    "Indicative limits are BIS-10500-inspired assumptions for demonstration, not regulatory advice.",
+    "Confidence combines ensemble spread and input completeness - it is a heuristic, not a calibrated probability.",
+    "The ensemble interval describes model spread, not the true concentration uncertainty.",
+    "Interpolated surfaces depend on sampling density; sparse areas are unreliable.",
+]
+
+CONFIDENCE_BASIS = (
+    "Heuristic: 0.4 + 0.4 x ensemble_agreement + 0.2 x input_completeness, clipped to [0.05, 0.95]. "
+    "ensemble_agreement = 1 - min(1, 1.96 x tree_std / 0.5). Not a calibrated probability."
+)
+
 _lock = threading.Lock()
 _cache: Dict[str, object] = {}
 
@@ -58,11 +81,15 @@ class AquaPrediction:
     contributing: List[Dict[str, object]]
     exceeded_parameters: List[str]
     recommendations: List[str]
+    uncertainty: Dict[str, object] = field(default_factory=dict)
+    confidence_basis: str = CONFIDENCE_BASIS
+    limitations: List[str] = field(default_factory=lambda: list(LIMITATIONS))
     model_name: str = MODEL_NAME
     model_version: str = MODEL_VERSION
 
 
 def _synthetic_training_frame(n: int = 800, seed: int = 7):
+    """Generate domain-informed SYNTHETIC training data (clearly labelled)."""
     import pandas as pd
 
     rng = np.random.default_rng(seed)
@@ -88,47 +115,117 @@ def _synthetic_training_frame(n: int = 800, seed: int = 7):
     ).clip(0, 1)
     return pd.DataFrame(
         {
-            "ph": ph,
-            "tds": tds,
-            "conductivity": conductivity,
-            "nitrate": nitrate,
-            "fluoride": fluoride,
-            "arsenic": arsenic,
-            "iron": iron,
-            "chloride": chloride,
+            "ph": ph, "tds": tds, "conductivity": conductivity, "nitrate": nitrate,
+            "fluoride": fluoride, "arsenic": arsenic, "iron": iron, "chloride": chloride,
             "risk_score": latent,
         }
     )
 
 
+def load_training_frame() -> Tuple["object", Dict[str, object]]:
+    """Load curated data if available, else the synthetic generator."""
+    return load_or_generate(DATASET_KEY, _synthetic_training_frame)
+
+
 def train_model(seed: int = 7) -> Dict[str, object]:
+    """Fit, evaluate and persist the RandomForest regressor. Returns metrics."""
     from sklearn.ensemble import RandomForestRegressor
-    from sklearn.metrics import mean_absolute_error, r2_score
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
     from sklearn.model_selection import train_test_split
 
-    df = _synthetic_training_frame(seed=seed)
-    X, y = df[FEATURES], df["risk_score"]
+    df, provenance = load_training_frame()
+    missing = [f for f in FEATURES if f not in df.columns]
+    if missing or "risk_score" not in df.columns:
+        raise ValueError(
+            f"Training data must contain features {FEATURES} and a 'risk_score' target; missing {missing or ['risk_score']}."
+        )
+
+    X = df[FEATURES].astype(float)
+    y = df["risk_score"].astype(float).clip(0, 1)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=seed)
+
     model = RandomForestRegressor(n_estimators=180, max_depth=6, random_state=seed, n_jobs=-1)
     model.fit(X_train, y_train)
-    pred = model.predict(X_test)
+    pred = np.clip(model.predict(X_test), 0, 1)
+    baseline = np.full_like(y_test, float(y_train.mean()))
     metrics = {
         "mae": round(float(mean_absolute_error(y_test, pred)), 4),
+        "rmse": round(float(np.sqrt(mean_squared_error(y_test, pred))), 4),
         "r2": round(float(r2_score(y_test, pred)), 4),
+        "baseline_mae": round(float(mean_absolute_error(y_test, baseline)), 4),
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
-        "dataset": "synthetic-demo-aqua-v1",
+        "dataset": provenance["dataset"],
     }
-    _cache["model"] = model
-    _cache["metrics"] = metrics
+
+    save_model(
+        ARTIFACT_NAME,
+        model,
+        {
+            "model_name": MODEL_NAME,
+            "version": MODEL_VERSION,
+            "features": FEATURES,
+            "target": "risk_score (latent 0..1)",
+            "metrics": metrics,
+            "training": {
+                "dataset": DATASET_KEY,
+                "provenance": provenance,
+                "seed": seed,
+                "test_size": 0.25,
+                "algorithm": "RandomForestRegressor(n_estimators=180, max_depth=6)",
+            },
+            "limitations": LIMITATIONS,
+        },
+    )
+    _cache["bundle"] = ModelBundle(
+        name=ARTIFACT_NAME, model=model,
+        metadata={"metrics": metrics, "features": FEATURES, "version": MODEL_VERSION,
+                  "training": {"provenance": provenance}},
+    )
     return metrics
 
 
-def get_model():
+def get_bundle() -> ModelBundle:
+    """Load the persisted model or train a fresh one (schema-checked)."""
     with _lock:
-        if "model" not in _cache:
+        cached = _cache.get("bundle")
+        if isinstance(cached, ModelBundle):
+            return cached
+        bundle = load_model(ARTIFACT_NAME, expected_features=FEATURES)
+        if bundle is None:
             train_model()
-        return _cache["model"]
+            bundle = _cache["bundle"]
+            assert isinstance(bundle, ModelBundle)
+            return bundle
+        _cache["bundle"] = bundle
+        return bundle
+
+
+def get_model():
+    return get_bundle().model
+
+
+def get_metrics() -> Dict[str, object]:
+    return get_bundle().metrics
+
+
+def model_card() -> Dict[str, object]:
+    bundle = get_bundle()
+    training = bundle.metadata.get("training", {})
+    return {
+        "model": MODEL_NAME,
+        "version": bundle.metadata.get("version", MODEL_VERSION),
+        "metrics": bundle.metrics,
+        "features": FEATURES,
+        "feature_labels": FEATURE_LABELS,
+        "training": training,
+        "limitations": LIMITATIONS,
+        "confidence_basis": CONFIDENCE_BASIS,
+        "note": (
+            "Trained on SYNTHETIC demo data." if training.get("provenance", {}).get("is_simulated")
+            else "Trained on a curated dataset - see provenance."
+        ) + " Metrics describe the training distribution, not real-world performance.",
+    }
 
 
 def _exceeded(values: Dict[str, float]) -> List[str]:
@@ -143,13 +240,14 @@ def _exceeded(values: Dict[str, float]) -> List[str]:
     return exceeded
 
 
-def predict(values: Dict[str, float]) -> AquaPrediction:
+def predict(values: Dict[str, float], provided: Optional[List[str]] = None) -> AquaPrediction:
     import pandas as pd
 
-    model = get_model()
+    bundle = get_bundle()
+    model = bundle.model
     row = pd.DataFrame([[float(values.get(f, 0.0)) for f in FEATURES]], columns=FEATURES)
-    proba = float(np.clip(model.predict(row)[0], 0.0, 1.0))
-    score = round(proba * 100, 2)
+    raw = float(np.clip(model.predict(row)[0], 0.0, 1.0))
+    score = round(raw * 100, 2)
     if score >= 75:
         level = "critical"
     elif score >= 55:
@@ -159,6 +257,21 @@ def predict(values: Dict[str, float]) -> AquaPrediction:
     else:
         level = "low"
 
+    # Genuine ensemble uncertainty: spread of individual tree predictions.
+    matrix = row.to_numpy()
+    tree_preds = np.array([float(tree.predict(matrix)[0]) for tree in model.estimators_])
+    tree_std = float(np.clip(tree_preds.std(), 0.0, 1.0))
+    half_width = round(1.96 * tree_std * 100, 2)
+    uncertainty = {
+        "method": "random_forest_tree_spread",
+        "tree_std_score_points": round(tree_std * 100, 2),
+        "lower": round(max(0.0, score - half_width), 2),
+        "upper": round(min(100.0, score + half_width), 2),
+        "n_trees": int(len(tree_preds)),
+        "basis": "±1.96σ across tree predictions (approximate 95% interval for the ensemble mean). "
+                 "RF spread is not a calibrated posterior.",
+    }
+
     importances = model.feature_importances_
     contributing = [
         {
@@ -166,6 +279,7 @@ def predict(values: Dict[str, float]) -> AquaPrediction:
             "label": FEATURE_LABELS[f],
             "value": float(values.get(f, 0.0)),
             "importance": round(float(imp), 4),
+            "importance_type": "global_split_importance",
         }
         for f, imp in zip(FEATURES, importances)
     ]
@@ -182,8 +296,11 @@ def predict(values: Dict[str, float]) -> AquaPrediction:
     recommendations.append("Assess treatment suitability (e.g. RO for TDS, defluoridation, arsenic removal).")
     recommendations.append("Cross-check with CGWB / India-WRIS records where available.")
 
-    provided = sum(1 for f in FEATURES if float(values.get(f, 0.0)) != 0.0)
-    confidence = round(min(0.95, 0.5 + 0.055 * provided), 3)
+    if provided is None:
+        provided = [f for f in FEATURES if float(values.get(f, 0.0)) != 0.0]
+    completeness = len(set(provided)) / len(FEATURES)
+    agreement = 1.0 - min(1.0, (1.96 * tree_std) / 0.5)
+    confidence = round(float(np.clip(0.4 + 0.4 * agreement + 0.2 * completeness, 0.05, 0.95)), 3)
 
     return AquaPrediction(
         risk_score=score,
@@ -192,6 +309,7 @@ def predict(values: Dict[str, float]) -> AquaPrediction:
         contributing=contributing[:5],
         exceeded_parameters=exceeded,
         recommendations=recommendations,
+        uncertainty=uncertainty,
     )
 
 
@@ -199,7 +317,8 @@ def predict(values: Dict[str, float]) -> AquaPrediction:
 # Spatial interpolation
 # ---------------------------------------------------------------------------
 
-def _idw(points: List[Tuple[float, float, float]], grid_lat: np.ndarray, grid_lon: np.ndarray, power: float = 2.0):
+def _idw(points: List[Tuple[float, float, float]], grid_lat: np.ndarray, grid_lon: np.ndarray,
+         power: float = 2.0) -> np.ndarray:
     """Inverse distance weighting fallback interpolation."""
     lats = np.array([p[0] for p in points])
     lons = np.array([p[1] for p in points])
@@ -213,13 +332,11 @@ def _idw(points: List[Tuple[float, float, float]], grid_lat: np.ndarray, grid_lo
     return out
 
 
-def interpolate_surface(
-    samples: List[Dict[str, float]], resolution: int = 24
-) -> Dict[str, object]:
+def interpolate_surface(samples: List[Dict[str, float]], resolution: int = 24) -> Dict[str, object]:
     """Interpolate a risk surface from samples {latitude, longitude, value}.
 
-    Returns a gridded surface plus which method was used. Requires at least
-    4 samples; otherwise returns a sparse-sampling message.
+    Uses ordinary kriging (with the kriging variance surface) when PyKrige is
+    installed, else IDW (no variance estimate). Requires >= 4 samples.
     """
     pts = [
         (float(s["latitude"]), float(s["longitude"]), float(s["value"]))
@@ -242,18 +359,24 @@ def interpolate_surface(
     grid_lon = np.linspace(lons.min() - lon_pad, lons.max() + lon_pad, resolution)
 
     method = "idw"
-    grid = None
+    variance = None
     try:  # Optional: ordinary kriging if PyKrige is available
         from pykrige.ok import OrdinaryKriging
 
-        ok = OrdinaryKriging(lons, lats, np.array([p[2] for p in pts]), variogram_model="linear", verbose=False)
-        z, _ = ok.execute("grid", grid_lon, grid_lat)
+        ok = OrdinaryKriging(lons, lats, np.array([p[2] for p in pts]),
+                             variogram_model="linear", verbose=False)
+        z, ss = ok.execute("grid", grid_lon, grid_lat)
         grid = np.asarray(z)
+        variance = np.asarray(ss)
         method = "ordinary-kriging"
     except Exception:
         grid = _idw(pts, grid_lat, grid_lon)
 
-    return {
+    message = (
+        "Interpolated risk surface - model estimate, NOT laboratory-confirmed values. "
+        f"Method: {method}. Sampling density: {len(pts)} points."
+    )
+    result: Dict[str, object] = {
         "available": True,
         "method": method,
         "n_samples": len(pts),
@@ -261,8 +384,21 @@ def interpolate_surface(
         "lon_range": [float(grid_lon.min()), float(grid_lon.max())],
         "resolution": resolution,
         "values": np.round(grid, 3).tolist(),
-        "message": (
-            "Interpolated risk surface - model estimate, NOT laboratory-confirmed values. "
-            f"Method: {method}. Sampling density: {len(pts)} points."
-        ),
+        "message": message,
     }
+    if variance is not None:
+        std = np.sqrt(np.maximum(variance, 0))
+        result["variance"] = np.round(variance, 3).tolist()
+        result["uncertainty"] = {
+            "method": "ordinary_kriging_variance",
+            "mean_std": round(float(std.mean()), 3),
+            "max_std": round(float(std.max()), 3),
+            "basis": "Kriging variance from the fitted variogram; grows away from sample points.",
+        }
+        result["message"] = message + f" Mean kriging std: {std.mean():.2f}."
+    else:
+        result["uncertainty"] = {
+            "method": "none",
+            "basis": "IDW provides no variance estimate; uncertainty is not quantified.",
+        }
+    return result

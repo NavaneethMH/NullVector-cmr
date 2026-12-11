@@ -14,7 +14,8 @@ def ndvi_array(nir: np.ndarray, red: np.ndarray) -> np.ndarray:
     nir = nir.astype("float32")
     red = red.astype("float32")
     denom = nir + red
-    return np.where(np.abs(denom) < 1e-6, 0.0, (nir - red) / denom).clip(-1, 1)
+    safe = np.where(np.abs(denom) < 1e-6, 1.0, denom)
+    return np.where(np.abs(denom) < 1e-6, 0.0, (nir - red) / safe).clip(-1, 1)
 
 
 def ndwi_array(green: np.ndarray, nir: np.ndarray) -> np.ndarray:
@@ -22,7 +23,8 @@ def ndwi_array(green: np.ndarray, nir: np.ndarray) -> np.ndarray:
     green = green.astype("float32")
     nir = nir.astype("float32")
     denom = green + nir
-    return np.where(np.abs(denom) < 1e-6, 0.0, (green - nir) / denom).clip(-1, 1)
+    safe = np.where(np.abs(denom) < 1e-6, 1.0, denom)
+    return np.where(np.abs(denom) < 1e-6, 0.0, (green - nir) / safe).clip(-1, 1)
 
 
 def nbr_array(nir: np.ndarray, swir: np.ndarray) -> np.ndarray:
@@ -30,7 +32,8 @@ def nbr_array(nir: np.ndarray, swir: np.ndarray) -> np.ndarray:
     nir = nir.astype("float32")
     swir = swir.astype("float32")
     denom = nir + swir
-    return np.where(np.abs(denom) < 1e-6, 0.0, (nir - swir) / denom).clip(-1, 1)
+    safe = np.where(np.abs(denom) < 1e-6, 1.0, denom)
+    return np.where(np.abs(denom) < 1e-6, 0.0, (nir - swir) / safe).clip(-1, 1)
 
 
 def compute_ndvi_from_geotiff(red_path: str, nir_path: str, out_path: str) -> Tuple[bool, str]:

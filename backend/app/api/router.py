@@ -9,6 +9,7 @@ from app.api.routes import (
     health,
     methane,
     mine,
+    models,
     optimizer,
     reports,
     sentinel_ai,
@@ -22,6 +23,7 @@ api_router.include_router(command_center.router, prefix="/command-center", tags=
 api_router.include_router(methane.router, prefix="/methane", tags=["methane"])
 api_router.include_router(aqua.router, prefix="/aqua", tags=["aqua"])
 api_router.include_router(mine.router, prefix="/mine", tags=["mine"])
+api_router.include_router(models.router, prefix="/models", tags=["models"])
 api_router.include_router(sentinel_ai.router, prefix="/sentinel-ai", tags=["sentinel-ai"])
 api_router.include_router(optimizer.router, prefix="/optimizer", tags=["optimizer"])
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])

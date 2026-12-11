@@ -14,7 +14,7 @@ import { useApi } from "@/hooks/useApi";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfidenceBar, MetricCard, ScoreRing } from "@/components/Metrics";
 import { EnvMap } from "@/components/EnvMap";
-import { FactorBars, LimitationNote } from "@/components/Evidence";
+import { FactorBars, LimitationNote, UncertaintyInfo, UncertaintyNote } from "@/components/Evidence";
 import { TrendArea } from "@/components/charts";
 import { InterpolationCanvas, Surface } from "@/components/InterpolationCanvas";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -320,6 +320,10 @@ export default function AquaTrace() {
                   </CardContent>
                 </Card>
               </div>
+            )}
+
+            {analysis && (
+              <UncertaintyNote uncertainty={analysis.uncertainty as UncertaintyInfo | undefined} />
             )}
 
             <Card className="bg-card/50">

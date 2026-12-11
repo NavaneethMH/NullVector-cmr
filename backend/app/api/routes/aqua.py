@@ -42,11 +42,7 @@ def list_wells(db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
 
 @router.get("/model-metrics")
 def model_metrics() -> Dict[str, Any]:
-    metrics = ml._cache.get("metrics")
-    if not metrics:
-        metrics = ml.train_model()
-    return {"model": ml.MODEL_NAME, "version": ml.MODEL_VERSION, "metrics": metrics,
-            "note": "Trained on a SYNTHETIC demo dataset. Metrics describe demo performance only."}
+    return ml.model_card()
 
 
 @router.post("/predict")
@@ -71,9 +67,12 @@ def predict(payload: AquaFeatures, db: Session = Depends(get_db)) -> Dict[str, A
         db.commit()
     return {
         "risk_score": result.risk_score, "risk_level": result.risk_level,
-        "confidence": result.confidence, "contributing": result.contributing,
+        "confidence": result.confidence, "confidence_basis": result.confidence_basis,
+        "uncertainty": result.uncertainty,
+        "contributing": result.contributing,
         "exceeded_parameters": result.exceeded_parameters,
         "recommendations": result.recommendations,
+        "limitations": result.limitations,
         "model_name": result.model_name, "model_version": result.model_version,
         "note": "Model estimate from indicators; not laboratory-confirmed.",
     }
@@ -120,17 +119,21 @@ def analyze(site_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
         "iron": obs.get("iron", {}).get("value", 0.2),
         "chloride": obs.get("chloride", {}).get("value", 60.0),
     }
-    result = ml.predict(values)
+    provided = [p for p in PARAMS if p in obs]
+    assumed = [p for p in PARAMS if p not in obs]
+    result = ml.predict(values, provided=provided)
     db.add(ModelPrediction(
         site_id=site.id, module="aqua", model_name=result.model_name,
         model_version=result.model_version, prediction_type="contamination_risk",
         prediction_value=result.risk_score, confidence=result.confidence, inputs=values,
-        notes=f"Analyzed from stored observations ({len(obs)} parameters).",
+        notes=f"Analyzed from stored observations ({len(obs)} parameters); assumed defaults: {assumed or 'none'}.",
     ))
     ra = risk_service.record_assessment(
         db, site.id, "aqua", result.risk_level, result.risk_score,
         {"factors": result.contributing, "exceeded_parameters": result.exceeded_parameters,
          "recommendations": result.recommendations, "inputs": values,
+         "assumed_inputs": assumed, "uncertainty": result.uncertainty,
+         "confidence_basis": result.confidence_basis,
          "note": "Model estimate; NOT laboratory-confirmed results."},
         result.confidence, result.model_version,
     )
@@ -138,8 +141,11 @@ def analyze(site_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
     return {
         "site_id": site.id, "assessment_id": ra.id, "risk_score": result.risk_score,
         "risk_level": result.risk_level, "confidence": result.confidence,
+        "confidence_basis": result.confidence_basis, "uncertainty": result.uncertainty,
         "contributing": result.contributing, "exceeded_parameters": result.exceeded_parameters,
-        "recommendations": result.recommendations, "model_version": result.model_version,
+        "recommendations": result.recommendations, "limitations": result.limitations,
+        "assumed_inputs": assumed,
+        "model_version": result.model_version,
         "evidence_date": ra.assessed_at.isoformat() if ra.assessed_at else None,
         "note": "Model estimate; not laboratory-confirmed.",
     }

@@ -184,6 +184,8 @@ def seed_demo_data(db: Session, reset: bool = False) -> Dict[str, int]:
         cover_quality = round(max(0.15, min(0.9, 1 - stress + rng.uniform(-0.1, 0.1))), 2)
         db.add(LandfillSite(
             id=site.id, operator="Municipal Corporation (demo)", area_hectares=round(20 + stress * 120, 1),
+            years_operational=round(8 + stress * 25, 1),
+            waste_volume_tons=round(50_000 + stress * 1_500_000, 0),
             waste_type="mixed municipal solid waste", cover_type="soil/interim" if cover_quality > 0.4 else "minimal",
             has_gas_collection=has_gas,
         ))

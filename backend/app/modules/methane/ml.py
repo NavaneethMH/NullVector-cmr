@@ -1,27 +1,37 @@
 """MethaneMap ML: landfill methane hotspot risk estimation.
 
-IMPORTANT HONESTY NOTE
-----------------------
+Pipeline
+--------
+preprocessing -> stratified-free train/test split -> XGBoost regressor ->
+holdout evaluation (MAE / RMSE / R² / baseline) -> persistence (joblib +
+metadata) -> reproducible inference with TreeSHAP contributions.
+
+HONESTY NOTE
+------------
 Satellite methane instruments (Sentinel-5P/TROPOMI, NASA EMIT) cannot
 reliably resolve individual landfill plumes at their native resolution.
-This model therefore estimates *investigation priority risk* from
-site characteristics and observed methane-related indicators; it does NOT
-claim to measure landfill-level emissions.
+This model estimates *investigation-priority risk* from site
+characteristics and methane-related indicators. It does NOT measure
+emissions.
 
-The training dataset is SYNTHETIC and labelled as such. The model is a real
-XGBoost classifier trained on that dataset; predictions are model estimates,
-not measurements.
+Training data is SYNTHETIC unless a curated CSV is placed in
+``ml/datasets/methane_training.csv`` (provenance is recorded and exposed).
+Predictions are model estimates, never measurements.
 """
 
-import os
 import threading
-from dataclasses import dataclass
-from typing import Dict, List, Optional
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from app.modules.common.model_store import ModelBundle, load_model, save_model
+from app.modules.common.training_data import load_or_generate
+
 MODEL_NAME = "xgboost"
-MODEL_VERSION = "methane-hotspot-v1.0.0"
+MODEL_VERSION = "methane-xgb-v1.2.0"
+ARTIFACT_NAME = "methane_xgb"
+DATASET_KEY = "methane_training"
 
 FEATURES: List[str] = [
     "methane_ppb",
@@ -45,6 +55,20 @@ FEATURE_LABELS = {
     "waste_volume_tons": "Estimated waste volume (tonnes)",
 }
 
+LIMITATIONS: List[str] = [
+    "Estimates investigation priority, not methane emission rates or tonnages.",
+    "Trained on labelled synthetic demo data; performance on real landfills is unproven.",
+    "Satellite methane sensors cannot attribute a plume to one landfill at native resolution.",
+    "Confidence blends input completeness and score margin - it is a heuristic, not a calibrated probability.",
+    "The error band uses holdout MAE and is not a calibrated prediction interval.",
+    "Feature contributions are TreeSHAP values from a tree ensemble and describe model behaviour, not causation.",
+]
+
+CONFIDENCE_BASIS = (
+    "Heuristic: 0.35 + 0.45 x input_completeness + 0.15 x score_margin, clipped to [0.05, 0.95]. "
+    "It reflects evidence availability and decisiveness, not a calibrated probability of correctness."
+)
+
 _lock = threading.Lock()
 _cache: Dict[str, object] = {}
 
@@ -56,17 +80,15 @@ class MethanePrediction:
     confidence: float
     top_factors: List[Dict[str, object]]
     recommendations: List[str]
+    uncertainty: Dict[str, object] = field(default_factory=dict)
+    confidence_basis: str = CONFIDENCE_BASIS
+    limitations: List[str] = field(default_factory=lambda: list(LIMITATIONS))
     model_name: str = MODEL_NAME
     model_version: str = MODEL_VERSION
 
 
 def _synthetic_training_frame(n: int = 700, seed: int = 42):
-    """Generate physically plausible SYNTHETIC training data.
-
-    The latent risk function encodes domain-informed assumptions (large,
-    old, uncovered dumps without gas collection near high methane readings
-    are higher risk). It is demo data, not real measurements.
-    """
+    """Generate physically plausible SYNTHETIC training data (labelled)."""
     import pandas as pd
 
     rng = np.random.default_rng(seed)
@@ -79,8 +101,6 @@ def _synthetic_training_frame(n: int = 700, seed: int = 42):
     years_operational = np.clip(rng.normal(14, 7, n), 0, 40)
     waste_volume_tons = np.clip(rng.lognormal(mean=11.5, sigma=0.9, size=n), 1000, 2_000_000)
 
-    # Latent risk (0..1): higher methane concentration, larger/older dump,
-    # no gas collection and poor cover all increase risk; high wind disperses.
     latent = (
         0.30 * ((methane_ppb - 400) / 800).clip(0, 1)
         + 0.15 * (1 - np.clip(wind_speed / 9, 0, 1))
@@ -107,15 +127,26 @@ def _synthetic_training_frame(n: int = 700, seed: int = 42):
     )
 
 
+def load_training_frame() -> Tuple["object", Dict[str, object]]:
+    """Load curated data if available, else the synthetic generator."""
+    return load_or_generate(DATASET_KEY, _synthetic_training_frame)
+
+
 def train_model(seed: int = 42) -> Dict[str, object]:
-    """Train the XGBoost regressor on the synthetic dataset. Returns metrics."""
-    from sklearn.metrics import mean_absolute_error, r2_score
+    """Fit, evaluate and persist the XGBoost regressor. Returns metrics."""
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
     from sklearn.model_selection import train_test_split
     from xgboost import XGBRegressor
 
-    df = _synthetic_training_frame(seed=seed)
-    X = df[FEATURES]
-    y = df["risk_score"]
+    df, provenance = load_training_frame()
+    missing = [f for f in FEATURES if f not in df.columns]
+    if missing or "risk_score" not in df.columns:
+        raise ValueError(
+            f"Training data must contain features {FEATURES} and a 'risk_score' target; missing {missing or ['risk_score']}."
+        )
+
+    X = df[FEATURES].astype(float)
+    y = df["risk_score"].astype(float).clip(0, 1)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=seed)
 
     model = XGBRegressor(
@@ -125,65 +156,116 @@ def train_model(seed: int = 42) -> Dict[str, object]:
         subsample=0.9,
         colsample_bytree=0.9,
         random_state=seed,
+        n_jobs=2,
     )
     model.fit(X_train, y_train)
-    pred = model.predict(X_test)
+    pred = np.clip(model.predict(X_test), 0, 1)
+    baseline = np.full_like(y_test, float(y_train.mean()))
     metrics = {
         "mae": round(float(mean_absolute_error(y_test, pred)), 4),
+        "rmse": round(float(np.sqrt(mean_squared_error(y_test, pred))), 4),
         "r2": round(float(r2_score(y_test, pred)), 4),
+        "baseline_mae": round(float(mean_absolute_error(y_test, baseline)), 4),
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
-        "dataset": "synthetic-demo-methane-v1",
+        "dataset": provenance["dataset"],
     }
 
-    # Persist the trained model so the API reuses it across restarts.
-    try:
-        import joblib
+    save_model(
+        ARTIFACT_NAME,
+        model,
+        {
+            "model_name": MODEL_NAME,
+            "version": MODEL_VERSION,
+            "features": FEATURES,
+            "target": "risk_score (latent 0..1)",
+            "metrics": metrics,
+            "training": {
+                "dataset": DATASET_KEY,
+                "provenance": provenance,
+                "seed": seed,
+                "test_size": 0.25,
+                "algorithm": "XGBRegressor(n_estimators=140, max_depth=4, lr=0.08)",
+            },
+            "limitations": LIMITATIONS,
+        },
+    )
 
-        from app.core.config import PROJECT_ROOT
-
-        out_dir = str(PROJECT_ROOT / "ml" / "saved_models")
-        os.makedirs(out_dir, exist_ok=True)
-        joblib.dump({"model": model, "metrics": metrics, "features": FEATURES},
-                    os.path.join(out_dir, "methane_xgb.joblib"))
-    except Exception as exc:  # pragma: no cover - persistence is best effort
-        print(f"[methane] could not persist model: {exc}")
-
-    _cache["model"] = model
-    _cache["metrics"] = metrics
+    _cache["bundle"] = ModelBundle(
+        name=ARTIFACT_NAME, model=model,
+        metadata={"metrics": metrics, "features": FEATURES, "version": MODEL_VERSION,
+                  "training": {"provenance": provenance}},
+    )
     return metrics
 
 
-def get_model():
-    """Load or lazily train the model."""
+def get_bundle() -> ModelBundle:
+    """Load the persisted model or train a fresh one (schema-checked)."""
     with _lock:
-        if "model" in _cache:
-            return _cache["model"]
-        try:
-            import joblib
-
-            from app.core.config import PROJECT_ROOT
-
-            path = str(PROJECT_ROOT / "ml" / "saved_models" / "methane_xgb.joblib")
-            if os.path.exists(path):
-                bundle = joblib.load(path)
-                _cache["model"] = bundle["model"]
-                _cache["metrics"] = bundle.get("metrics", {})
-                return _cache["model"]
-        except Exception:
-            pass
-        train_model()
-        return _cache["model"]
+        cached = _cache.get("bundle")
+        if isinstance(cached, ModelBundle):
+            return cached
+        bundle = load_model(ARTIFACT_NAME, expected_features=FEATURES)
+        if bundle is None:
+            train_model()
+            bundle = _cache["bundle"]
+            assert isinstance(bundle, ModelBundle)
+            return bundle
+        _cache["bundle"] = bundle
+        return bundle
 
 
-def predict(features: Dict[str, float]) -> MethanePrediction:
+def get_model():
+    return get_bundle().model
+
+
+def get_metrics() -> Dict[str, object]:
+    return get_bundle().metrics
+
+
+def model_card() -> Dict[str, object]:
+    bundle = get_bundle()
+    training = bundle.metadata.get("training", {})
+    return {
+        "model": MODEL_NAME,
+        "version": bundle.metadata.get("version", MODEL_VERSION),
+        "metrics": bundle.metrics,
+        "features": FEATURES,
+        "feature_labels": FEATURE_LABELS,
+        "training": training,
+        "limitations": LIMITATIONS,
+        "confidence_basis": CONFIDENCE_BASIS,
+        "note": (
+            "Trained on SYNTHETIC demo data." if training.get("provenance", {}).get("is_simulated")
+            else "Trained on a curated dataset - see provenance."
+        ) + " Metrics describe the training distribution, not real-world performance.",
+    }
+
+
+def _tree_shap(model, row) -> Optional[np.ndarray]:
+    """Per-prediction SHAP values via XGBoost's built-in TreeSHAP."""
+    try:
+        import xgboost as xgb
+
+        booster = model.get_booster()
+        dm = xgb.DMatrix(row, feature_names=FEATURES)
+        contribs = booster.predict(dm, pred_contribs=True)
+        return np.asarray(contribs)[0, :-1]  # last column is the bias term
+    except Exception:
+        return None
+
+
+def predict(features: Dict[str, float], provided: Optional[List[str]] = None) -> MethanePrediction:
     """Estimate investigation-priority risk (NOT a measured emission rate)."""
     import pandas as pd
 
-    model = get_model()
-    row = pd.DataFrame([[float(features.get(f, 0.0)) for f in FEATURES]], columns=FEATURES)
-    proba = float(np.clip(model.predict(row)[0], 0.0, 1.0))
-    score = round(proba * 100, 2)
+    bundle = get_bundle()
+    model = bundle.model
+    values = {f: float(features.get(f, 0.0)) for f in FEATURES}
+    row = pd.DataFrame([[values[f] for f in FEATURES]], columns=FEATURES)
+    raw = float(np.clip(model.predict(row)[0], 0.0, 1.0))
+    score = round(raw * 100, 2)
+
     if score >= 75:
         level = "critical"
     elif score >= 55:
@@ -193,37 +275,57 @@ def predict(features: Dict[str, float]) -> MethanePrediction:
     else:
         level = "low"
 
-    importances = getattr(model, "feature_importances_", np.ones(len(FEATURES)) / len(FEATURES))
-    contribs = []
-    for name, imp in zip(FEATURES, importances):
-        value = float(features.get(name, 0.0))
-        contribs.append(
-            {
-                "feature": name,
-                "label": FEATURE_LABELS[name],
-                "value": value,
+    shap_values = _tree_shap(model, row)
+    factors: List[Dict[str, object]] = []
+    if shap_values is not None:
+        for name, sv in zip(FEATURES, shap_values):
+            factors.append({
+                "feature": name, "label": FEATURE_LABELS[name], "value": values[name],
+                "contribution": round(float(sv) * 100, 2),
+                "direction": "increases risk" if sv > 0 else "decreases risk",
+                "importance_type": "tree_shap_local",
+            })
+        factors.sort(key=lambda c: abs(float(c["contribution"])), reverse=True)
+    else:  # fallback: global split importance (clearly labelled)
+        importances = getattr(model, "feature_importances_", np.ones(len(FEATURES)) / len(FEATURES))
+        for name, imp in zip(FEATURES, importances):
+            factors.append({
+                "feature": name, "label": FEATURE_LABELS[name], "value": values[name],
                 "importance": round(float(imp), 4),
-            }
-        )
-    contribs.sort(key=lambda c: c["importance"], reverse=True)
+                "importance_type": "global_split_importance",
+            })
+        factors.sort(key=lambda c: float(c.get("importance", 0)), reverse=True)
+
+    mae = float(bundle.metrics.get("mae", 0.1))
+    band = round(mae * 100, 2)
+    uncertainty = {
+        "method": "holdout_mae_band",
+        "band_score_points": band,
+        "lower": round(max(0.0, score - band), 2),
+        "upper": round(min(100.0, score + band), 2),
+        "basis": "±1 x holdout MAE expressed in score points. Not a calibrated prediction interval.",
+    }
+
+    if provided is None:
+        provided = [f for f, v in values.items() if v != 0.0]
+    completeness = len(set(provided)) / len(FEATURES)
+    margin = abs(score - 50) / 50
+    confidence = round(float(np.clip(0.35 + 0.45 * completeness + 0.15 * margin, 0.05, 0.95)), 3)
 
     recommendations = []
-    if features.get("has_gas_collection", 0) < 0.5:
+    if values["has_gas_collection"] < 0.5:
         recommendations.append("Inspect and assess gas collection system installation.")
-    if features.get("cover_quality", 1) < 0.6:
+    if values["cover_quality"] < 0.6:
         recommendations.append("Assess landfill cover integrity and consider interim cover.")
     if score >= 55:
         recommendations.append("Prioritise field methane measurement (flux chamber / handheld survey).")
     recommendations.append("Schedule follow-up satellite observation and compare with historical records.")
 
-    # Confidence is reduced when evidence inputs are sparse (zeros).
-    provided = sum(1 for f in FEATURES if float(features.get(f, 0.0)) != 0.0)
-    confidence = round(min(0.95, 0.45 + 0.07 * provided) * (0.75 + 0.25 * abs(proba - 0.5) * 2), 3)
-
     return MethanePrediction(
         risk_score=score,
         risk_level=level,
         confidence=confidence,
-        top_factors=contribs[:5],
+        top_factors=factors[:5],
         recommendations=recommendations,
+        uncertainty=uncertainty,
     )

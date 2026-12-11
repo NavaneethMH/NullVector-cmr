@@ -25,9 +25,8 @@ frontend/coverage/
 
 # ML artefacts / data (keep demo metadata, ignore heavy outputs)
 ml/mlruns/
-ml/saved_models/*.joblib
-ml/saved_models/*.pkl
-ml/saved_models/*.pt
+ml/saved_models/*
+!ml/saved_models/.gitkeep
 ml/evaluation/*.json
 data/processed/*
 !data/processed/.gitkeep

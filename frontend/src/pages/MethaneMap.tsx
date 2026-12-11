@@ -14,7 +14,7 @@ import { useApi } from "@/hooks/useApi";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfidenceBar, MetricCard, ScoreRing } from "@/components/Metrics";
 import { EnvMap } from "@/components/EnvMap";
-import { FactorBars, LimitationNote } from "@/components/Evidence";
+import { FactorBars, LimitationNote, UncertaintyInfo, UncertaintyNote } from "@/components/Evidence";
 import { TrendArea } from "@/components/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -283,6 +283,10 @@ export default function MethaneMap() {
                   </CardContent>
                 </Card>
               </div>
+            )}
+
+            {analysis && (
+              <UncertaintyNote uncertainty={analysis.uncertainty as UncertaintyInfo | undefined} />
             )}
 
             <div className="grid gap-3 md:grid-cols-2">

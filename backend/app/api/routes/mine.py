@@ -50,11 +50,7 @@ def list_mines(db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
 
 @router.get("/model-metrics")
 def model_metrics() -> Dict[str, Any]:
-    metrics = ml._cache.get("metrics")
-    if not metrics:
-        metrics = ml.train_classifier()
-    return {"model": ml.MODEL_NAME, "version": ml.MODEL_VERSION, "metrics": metrics,
-            "note": "Trained on SYNTHETIC spectral demo data. Spectral classes are estimates, not verified land cover."}
+    return ml.model_card()
 
 
 @router.post("/classify")
@@ -100,8 +96,10 @@ def assess(payload: MineFeatures, db: Session = Depends(get_db)) -> Dict[str, An
         "ndvi_current": result.ndvi_current, "ndvi_prior": result.ndvi_prior,
         "ndvi_delta": result.ndvi_delta, "vegetation_trend": result.vegetation_trend,
         "degradation_level": result.degradation_level, "priority_score": result.priority_score,
-        "priority_level": result.priority_level, "factors": result.factors,
-        "recommendations": result.recommendations, "confidence": result.confidence,
+        "priority_level": result.priority_level, "priority_range": result.priority_range,
+        "factors": result.factors, "recommendations": result.recommendations,
+        "confidence": result.confidence, "confidence_basis": result.confidence_basis,
+        "limitations": result.limitations,
         "model_version": result.model_version,
         "note": "Explainable priority index from spectral indicators - not a verified recovery status.",
     }
@@ -142,6 +140,18 @@ def analyze(site_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
     obs = observation_service.latest_by_parameter(db, site_id)
     ndvi_current = ndvi_hist[-1]["value"] if ndvi_hist else 0.3
     ndvi_prior = ndvi_hist[0]["value"] if len(ndvi_hist) > 1 else None
+
+    assumed: List[str] = []
+    if not ndvi_hist:
+        assumed.append("ndvi_current")
+    if ndvi_prior is None:
+        assumed.append("ndvi_prior")
+    if "NDWI" not in obs:
+        assumed.append("ndwi")
+    if "bare_soil_fraction" not in obs:
+        assumed.append("bare_soil_fraction")
+    assumed.extend(["disturbance_fraction", "slope_deg", "rainfall_mm", "years_since_closure"])
+
     result = ml.assess(
         ndvi_current=ndvi_current, ndwi=obs.get("NDWI", {}).get("value", 0.0),
         bare_soil_fraction=obs.get("bare_soil_fraction", {}).get("value", 0.5),
@@ -152,22 +162,27 @@ def analyze(site_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
         model_version=result.model_version, prediction_type="restoration_priority",
         prediction_value=result.priority_score, confidence=result.confidence,
         inputs={"ndvi_current": ndvi_current, "ndvi_prior": ndvi_prior},
-        notes=f"Analyzed from stored spectral history ({len(ndvi_hist)} NDVI samples).",
+        notes=f"Analyzed from stored spectral history ({len(ndvi_hist)} NDVI samples); assumed inputs: {assumed}.",
     ))
     ra = risk_service.record_assessment(
         db, site.id, "mine", result.priority_level, result.priority_score,
         {"factors": result.factors, "vegetation_trend": result.vegetation_trend,
          "degradation_level": result.degradation_level,
          "recommendations": result.recommendations,
+         "assumed_inputs": assumed, "priority_range": result.priority_range,
+         "confidence_basis": result.confidence_basis,
          "note": "Spectral indicators only; does NOT prove ecological recovery."},
         result.confidence, result.model_version,
     )
     db.commit()
     return {
         "site_id": site.id, "assessment_id": ra.id, "priority_score": result.priority_score,
-        "priority_level": result.priority_level, "vegetation_trend": result.vegetation_trend,
+        "priority_level": result.priority_level, "priority_range": result.priority_range,
+        "vegetation_trend": result.vegetation_trend,
         "ndvi_current": result.ndvi_current, "ndvi_delta": result.ndvi_delta,
         "factors": result.factors, "recommendations": result.recommendations,
-        "confidence": result.confidence, "model_version": result.model_version,
+        "confidence": result.confidence, "confidence_basis": result.confidence_basis,
+        "limitations": result.limitations, "assumed_inputs": assumed,
+        "model_version": result.model_version,
         "evidence_date": ra.assessed_at.isoformat() if ra.assessed_at else None,
     }

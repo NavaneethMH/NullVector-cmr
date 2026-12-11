@@ -87,6 +87,10 @@ export default function MineRegen() {
     return [...rows].reverse().map((r) => ({ date: formatDate(r.assessed_at), value: r.score }));
   }, [detail]);
 
+  const priorityRange = analysis?.priority_range as
+    | { min: number; max: number; basis: string }
+    | undefined;
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -254,6 +258,18 @@ export default function MineRegen() {
                 {analyzing ? "Analysing…" : "Run AI analysis"}
               </Button>
             </div>
+
+            {priorityRange && (
+              <div className="rounded-lg border border-violet-500/20 bg-violet-500/[0.04] px-3 py-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+                  <span className="font-semibold uppercase tracking-wider text-violet-300">Priority sensitivity</span>
+                  <span className="font-mono text-violet-100/80">
+                    {priorityRange.min.toFixed(1)} – {priorityRange.max.toFixed(1)} / 100
+                  </span>
+                </div>
+                <p className="mt-1 text-[10px] leading-relaxed text-violet-100/50">{priorityRange.basis}</p>
+              </div>
+            )}
 
             {analysis && (
               <div className="grid gap-3 md:grid-cols-2">

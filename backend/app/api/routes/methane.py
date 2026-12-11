@@ -110,40 +110,86 @@ def site_detail(site_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
 
 @router.post("/sites/{site_id}/analyze")
 def analyze(site_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    """Run the methane model using stored observations and site characteristics."""
+    """Run the methane model using stored observations and site characteristics.
+
+    Every model input is reported with its provenance: values read from the
+    database are marked ``stored``; defaults are explicitly marked
+    ``assumed_default`` so nothing is silently invented.
+    """
     site = db.get(MonitoredSite, site_id)
     landfill = db.get(LandfillSite, site_id)
     if not site or site.module != "methane":
         raise HTTPException(status_code=404, detail="Methane site not found")
     obs = observation_service.latest_by_parameter(db, site_id)
+
+    inputs_used: Dict[str, Dict[str, Any]] = {}
+
+    def pick(feature: str, value: Optional[float], source: str, fallback: float) -> float:
+        if value is not None:
+            inputs_used[feature] = {"value": float(value), "source": source}
+            return float(value)
+        inputs_used[feature] = {
+            "value": fallback,
+            "source": "assumed_default",
+            "note": "No stored value available; a neutral default was used.",
+        }
+        return fallback
+
+    ch4_obs = obs.get("CH4")
+    wind_obs = obs.get("wind_speed")
+    temp_obs = obs.get("temperature_c")
     features = {
-        "methane_ppb": obs.get("CH4", {}).get("value", 500.0),
-        "wind_speed": 2.5, "temperature_c": 30.0,
-        "dump_area_ha": float(landfill.area_hectares) if landfill and landfill.area_hectares else 10.0,
-        "has_gas_collection": 1.0 if landfill and landfill.has_gas_collection else 0.0,
-        "cover_quality": 0.7 if landfill and landfill.cover_type and landfill.cover_type != "minimal" else 0.3,
-        "years_operational": 12.0,
-        "waste_volume_tons": 250_000.0,
+        "methane_ppb": pick("methane_ppb", ch4_obs["value"] if ch4_obs else None,
+                            "stored_observation:CH4", 500.0),
+        "wind_speed": pick("wind_speed", wind_obs["value"] if wind_obs else None,
+                           "stored_observation:wind_speed", 2.5),
+        "temperature_c": pick("temperature_c", temp_obs["value"] if temp_obs else None,
+                              "stored_observation:temperature_c", 30.0),
+        "dump_area_ha": pick("dump_area_ha", float(landfill.area_hectares) if landfill and landfill.area_hectares else None,
+                             "landfill_sites.area_hectares", 10.0),
+        "has_gas_collection": pick("has_gas_collection",
+                                   1.0 if landfill.has_gas_collection else 0.0 if landfill else None,
+                                   "landfill_sites.has_gas_collection", 0.0),
+        "cover_quality": pick("cover_quality",
+                              0.7 if landfill and landfill.cover_type and landfill.cover_type != "minimal"
+                              else 0.3 if landfill else None,
+                              "landfill_sites.cover_type (derived)", 0.5),
+        "years_operational": pick("years_operational",
+                                  float(landfill.years_operational) if landfill and landfill.years_operational else None,
+                                  "landfill_sites.years_operational", 12.0),
+        "waste_volume_tons": pick("waste_volume_tons",
+                                  float(landfill.waste_volume_tons) if landfill and landfill.waste_volume_tons else None,
+                                  "landfill_sites.waste_volume_tons", 250_000.0),
     }
-    result = ml.predict(features)
+    provided = [k for k, v in inputs_used.items() if v["source"] != "assumed_default"]
+    result = ml.predict(features, provided=provided)
+    assumed = [k for k, v in inputs_used.items() if v["source"] == "assumed_default"]
+
     db.add(ModelPrediction(
         site_id=site.id, module="methane", model_name=result.model_name,
-        model_version=result.model_version, prediction_type="risk_probability",
+        model_version=result.model_version, prediction_type="risk_estimate",
         prediction_value=result.risk_score, confidence=result.confidence,
-        inputs=features, notes=f"Analyzed from stored observations ({len(obs)} parameters).",
+        inputs={"features": features, "provenance": inputs_used},
+        notes=f"Analyzed from stored observations ({len(obs)} parameters); assumed inputs: {assumed or 'none'}.",
     ))
     ra = risk_service.record_assessment(
         db, site.id, "methane", result.risk_level, result.risk_score,
         {"factors": result.top_factors, "recommendations": result.recommendations,
-         "inputs": features, "note": "Model estimate; not a measured emission rate."},
+         "inputs": features, "input_provenance": inputs_used,
+         "uncertainty": result.uncertainty, "confidence_basis": result.confidence_basis,
+         "note": "Model estimate; not a measured emission rate."},
         result.confidence, result.model_version,
     )
     db.commit()
     return {
         "site_id": site.id, "assessment_id": ra.id,
         "risk_score": result.risk_score, "risk_level": result.risk_level,
-        "confidence": result.confidence, "top_factors": result.top_factors,
+        "confidence": result.confidence, "confidence_basis": result.confidence_basis,
+        "uncertainty": result.uncertainty,
+        "top_factors": result.top_factors,
         "recommendations": result.recommendations,
+        "inputs_used": inputs_used, "assumed_inputs": assumed,
+        "limitations": result.limitations,
         "model_version": result.model_version,
         "evidence_date": ra.assessed_at.isoformat() if ra.assessed_at else None,
         "note": "Model estimate from stored indicators; not a measured emission rate.",
