@@ -1,0 +1,56 @@
+{
+  "_comment": "Settings for the MineRegen dataset preparation pipeline. See docs/MINEREGEN-DATASET-ACQUISITION.md for why each value was chosen.",
+  "aoi": {
+    "name": "Ballari iron-ore belt (candidate AOI)",
+    "bbox_lonlat": [76.38, 14.98, 76.96, 15.26],
+    "derivation": "Bounding box of the 50 Maus et al. (2022) v2 mining polygons that intersect the search box lon 75.7-77.2, lat 14.5-15.9."
+  },
+  "reference_period": {
+    "start": "2021-02-01",
+    "end": "2021-04-30",
+    "reason": "Matches the ESA WorldCover 2021 reference year; Feb-Apr is the clearest window (Jun-Nov 2021 has almost no scene under 10% cloud)."
+  },
+  "sentinel2": {
+    "stac_url": "https://earth-search.aws.element84.com/v1",
+    "collection": "sentinel-2-c1-l2a",
+    "max_scene_cloud_pct": 10,
+    "assets": {"B2": "blue", "B3": "green", "B4": "red", "B8": "nir", "SCL": "scl"},
+    "scl_invalid_classes": [0, 1, 3, 8, 9, 10, 11],
+    "scl_invalid_reason": "0 no data, 1 saturated/defective, 3 cloud shadow, 8-10 cloud/cirrus, 11 snow. Classes 2 (dark area) and 7 (unclassified) are deliberately kept: on 2021-02-10 they covered a large share of an iron-ore mine, and dropping them would remove mining pixels selectively.",
+    "min_valid_observations": 3
+  },
+  "worldcover": {
+    "url": "https://esa-worldcover.s3.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N15E075_Map.tif",
+    "version": "v200 (2021)",
+    "licence": "CC BY 4.0"
+  },
+  "mining_polygons": {
+    "url": "https://download.pangaea.de/dataset/942325/files/global_mining_polygons_v2.gpkg",
+    "doi": "10.1594/PANGAEA.942325",
+    "licence": "CC BY-SA 4.0",
+    "expected_sha256": "6936e2743a21ba952b4de3e4b6f77099a0aa4479f7e2639d9d1b0787876a3ea1"
+  },
+  "classes": {
+    "mining_disturbed": "Exposed land created by mining: pits, benches, haul roads, waste dumps, tailings.",
+    "natural_barren": "Naturally bare or very sparsely vegetated ground (rock outcrop, natural bare soil) with no sign of mining.",
+    "tree_cover": "Tree canopy, including plantations.",
+    "shrub_grass": "Natural or semi-natural shrubland and grassland.",
+    "cropland": "Cultivated land, including fields that are fallow or harvested in the reference period.",
+    "built_up": "Buildings, paved surfaces and settlements outside mining leases.",
+    "water": "Open water, including water in mine pits (record mining context in notes)."
+  },
+  "split": {
+    "block_size_m": 2000,
+    "mine_complex_buffer_m": 500,
+    "guard_buffer_m": 500,
+    "fractions": {"train": 0.6, "validation": 0.2, "test": 0.2},
+    "seed": 20211
+  },
+  "sampling": {
+    "candidates_per_class_per_split": 150,
+    "min_point_spacing_m": 200,
+    "edge_erosion_px": 2,
+    "natural_barren_min_distance_from_mining_m": 1000,
+    "min_verified_per_class_per_split": 50
+  }
+}

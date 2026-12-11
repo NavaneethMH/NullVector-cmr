@@ -3,3 +3,8 @@ geopandas==1.0.1
 shapely==2.0.6
 matplotlib==3.10.0
 pillow==11.1.0
+# MineRegen dataset preparation (backend/scripts/mineregen_dataset)
+pystac-client==0.9.1
+pyproj==3.8.0
+scipy==1.18.1
+pyogrio==0.13.0
