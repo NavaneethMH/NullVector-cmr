@@ -12,8 +12,8 @@ function Toast({ ev, dismiss }: { ev: LiveEvent; dismiss: (id: number) => void }
 
   const ok = ev.job.status === 'COMPLETED'
   return (
-    <div className="toast-in pointer-events-auto flex w-80 items-start gap-3 rounded-md border border-line bg-white p-3 shadow-lg">
-      {ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-land" aria-hidden /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A61B1B]" aria-hidden />}
+    <div className="toast-in pointer-events-auto flex w-80 items-start gap-3 rounded-md border border-line bg-surface p-3 shadow-lg">
+      {ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-land" aria-hidden /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />}
       <div className="min-w-0 flex-1 text-sm">
         <div className="font-semibold">{ok ? 'Data refresh finished' : 'Data refresh failed'}</div>
         <div className="truncate text-muted">

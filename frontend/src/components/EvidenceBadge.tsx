@@ -8,8 +8,8 @@ import { evidenceLabel } from '../lib/modules'
 const STYLES: Record<string, { dot: string; text: string }> = {
   OBSERVED: { dot: 'bg-water', text: 'text-water' },
   DERIVED: { dot: 'bg-land', text: 'text-land' },
-  MODELLED: { dot: 'bg-[#6B4FA0]', text: 'text-[#6B4FA0]' },
-  SYNTHETIC: { dot: 'bg-methane', text: 'text-methane' },
+  MODELLED: { dot: 'bg-[#B79CF0]', text: 'text-[#B79CF0]' },
+  SYNTHETIC: { dot: 'bg-warn', text: 'text-warn' },
 }
 
 export function EvidenceBadge({ evidence }: { evidence: Evidence }) {
@@ -23,7 +23,7 @@ export function EvidenceBadge({ evidence }: { evidence: Evidence }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded border border-line bg-white px-2 py-1 text-xs font-semibold text-ink hover:border-ink/30"
+        className="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-2 py-1 text-xs font-semibold text-ink hover:border-ink/30"
       >
         <span className={`h-2 w-2 rounded-sm ${style.dot}`} aria-hidden="true" />
         <span>{evidenceLabel(evidence.class)} data</span>

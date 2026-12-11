@@ -6,13 +6,13 @@ import { useMode } from '../context/ModeContext'
 import { LiveStatusBadge } from './LiveStatusBadge'
 
 const NAV = [
+  { to: '/explore', label: 'Explore' },
   { to: '/overview', label: 'Overview' },
   { to: '/aquatrace', label: 'AquaTrace' },
   { to: '/methanemap', label: 'MethaneMap' },
   { to: '/mineregen', label: 'MineRegen' },
   { to: '/optimise', label: 'Optimise' },
   { to: '/terrascan', label: 'TerraScan' },
-  { to: '/map3d', label: '3D map' },
   { to: '/about', label: 'About' },
 ]
 
@@ -24,14 +24,14 @@ function ModeToggle() {
       aria-pressed={mode === value}
       onClick={() => setMode(value)}
       className={`px-2.5 py-1 text-xs font-semibold rounded ${
-        mode === value ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+        mode === value ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
       }`}
     >
       {label}
     </button>
   )
   return (
-    <div className="inline-flex rounded-md border border-line bg-white p-0.5" role="group" aria-label="Level of detail">
+    <div className="inline-flex rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Level of detail">
       {option('public', 'Simple')}
       {option('technical', 'Technical')}
     </div>
@@ -55,10 +55,10 @@ export function TopBar() {
     }`
 
   return (
-    <header className="sticky top-0 z-[1000] border-b border-line bg-white">
+    <header className="sticky top-0 z-[1000] border-b border-line bg-paper">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
         <div className="flex items-center gap-7">
-          <NavLink to="/overview" className="font-display text-lg font-bold text-ink" style={{ fontStretch: '88%' }}>
+          <NavLink to="/explore" className="font-display text-lg font-bold text-ink" style={{ fontStretch: '88%' }}>
             TerraSentinel
           </NavLink>
           <nav className="hidden items-center gap-5 xl:flex" aria-label="Main">

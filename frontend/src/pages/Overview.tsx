@@ -7,7 +7,6 @@ import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
 import { LiveActivity } from '../components/LiveActivity'
-import { Reveal } from '../components/motion/Reveal'
 import { MODULES, evidenceLabel, moduleName } from '../lib/modules'
 import { Evidence, Intervention } from '../types'
 
@@ -92,11 +91,10 @@ export function Overview() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          {cards.map((c, i) => {
+          {cards.map((c) => {
             const m = MODULES[c.key]
             return (
-              <Reveal key={c.key} delay={i * 80}>
-              <Link to={m.path} className="lift group block h-full rounded-md border border-line bg-white p-5" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
+              <Link key={c.key} to={m.path} className="group block h-full hover:border-ink/40 rounded-md border border-line bg-surface p-5" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-semibold group-hover:underline">{m.name}</span>
                   <span className={`text-sm ${m.text}`}>{m.subject}</span>
@@ -108,7 +106,6 @@ export function Overview() {
                 <p className="mt-2 text-sm leading-relaxed text-muted">{c.text}</p>
                 {differs(c.cls) && <p className="mt-2 text-xs font-semibold">{evidenceLabel(c.cls)} data</p>}
               </Link>
-              </Reveal>
             )
           })}
         </div>

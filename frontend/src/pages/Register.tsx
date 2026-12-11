@@ -95,7 +95,7 @@ export function Register() {
             </select>
           </div>
 
-          {error && <p role="alert" className="text-sm text-[#7A1A1A] border-l-4 border-[#A61B1B] bg-[#FBEDED] px-3 py-2">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger border-l-4 border-danger bg-danger/10 px-3 py-2">{error}</p>}
           {success && <p role="status" className="text-sm text-accent-dark border-l-4 border-accent bg-accent-soft px-3 py-2">Account created. Taking you to sign in…</p>}
 
           <button

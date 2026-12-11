@@ -6,8 +6,8 @@ import { LiveStatusBadge } from './LiveStatusBadge'
 
 const STATUS_STYLE: Record<string, string> = {
   COMPLETED: 'text-land',
-  FAILED: 'text-[#A61B1B]',
-  PENDING: 'text-methane',
+  FAILED: 'text-danger',
+  PENDING: 'text-warn',
   RUNNING: 'text-water',
 }
 
@@ -59,7 +59,7 @@ export function LiveActivity({ region }: { region: string }) {
           </button>
         </div>
       </div>
-      {msg && <p className="mt-3 text-sm text-[#A61B1B]" role="alert">{msg}</p>}
+      {msg && <p className="mt-3 text-sm text-danger" role="alert">{msg}</p>}
 
       {jobsError ? (
         <p className="mt-4 text-sm text-muted">The job list could not be loaded. {jobsError}</p>

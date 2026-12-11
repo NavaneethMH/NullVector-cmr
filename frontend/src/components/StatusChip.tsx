@@ -3,8 +3,8 @@ import { WaterStatus } from '../types'
 // Colours match the well markers on the AquaTrace map; the icon carries the meaning for colour-blind readers
 const CONFIG: Record<WaterStatus, { label: string; icon: string; cls: string }> = {
   WITHIN: { label: 'Within limit', icon: '✓', cls: 'text-water' },
-  ABOVE_ACCEPTABLE: { label: 'Above acceptable', icon: '!', cls: 'text-methane' },
-  ABOVE_PERMISSIBLE: { label: 'Above permissible', icon: '✕', cls: 'text-[#A61B1B]' },
+  ABOVE_ACCEPTABLE: { label: 'Above acceptable', icon: '!', cls: 'text-warn' },
+  ABOVE_PERMISSIBLE: { label: 'Above permissible', icon: '✕', cls: 'text-danger' },
   NOT_MEASURED: { label: 'Not measured', icon: '–', cls: 'text-muted' },
 }
 

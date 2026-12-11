@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { X } from 'lucide-react'
 import { API_BASE, apiFetch } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
-import { ErrorState, LoadingState } from '../components/States'
+import { ErrorState } from '../components/States'
 import { StatusChip } from '../components/StatusChip'
-import { SyntheticBanner } from '../components/SyntheticBanner'
+import { SitePicker } from '../components/SitePicker'
+import { BasemapToggle, DemoDataLine, MapWorkspace } from '../components/workspace/MapWorkspace'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
-import { SitePicker } from '../components/SitePicker'
-import { Evidence, Well } from '../types'
+import { addBasemap, BasemapKind, savedBasemap } from '../lib/basemap'
+import { THEME } from '../lib/theme'
+import { Evidence, WaterStatus, Well } from '../types'
 
 interface WellsResponse {
   site: string
@@ -28,16 +31,29 @@ interface IdwResponse {
   evidence: Evidence
 }
 
-const STATUS_COLOR: Record<string, string> = {
-  WITHIN: '#1D6AA8',
-  ABOVE_ACCEPTABLE: '#D08A1E',
-  ABOVE_PERMISSIBLE: '#A61B1B',
-  NOT_MEASURED: '#9AA39E',
+const STATUS_COLOR: Record<WaterStatus, string> = {
+  WITHIN: THEME.water,
+  ABOVE_ACCEPTABLE: THEME.warn,
+  ABOVE_PERMISSIBLE: THEME.danger,
+  NOT_MEASURED: '#6F675E',
 }
+const STATUS_LABEL: Record<WaterStatus, string> = {
+  WITHIN: 'Within limit',
+  ABOVE_ACCEPTABLE: 'Above acceptable',
+  ABOVE_PERMISSIBLE: 'Above permissible',
+  NOT_MEASURED: 'Not measured',
+}
+// Worst first, so the list starts with the wells that need attention
+const STATUS_ORDER: WaterStatus[] = ['ABOVE_PERMISSIBLE', 'ABOVE_ACCEPTABLE', 'WITHIN', 'NOT_MEASURED']
 
-// How parameter codes from the API should be shown
 const PARAM_LABEL: Record<string, string> = {
   ph: 'pH', tds: 'TDS', nitrate: 'Nitrate', fluoride: 'Fluoride', arsenic: 'Arsenic', lead: 'Lead',
+}
+type ColourBy = 'worst' | 'nitrate' | 'tds' | 'fluoride' | 'arsenic' | 'lead' | 'ph'
+
+function statusFor(w: Well, by: ColourBy): WaterStatus {
+  if (by === 'worst') return w.worst_status
+  return w.flags.find((f) => f.parameter === by)?.status ?? 'NOT_MEASURED'
 }
 
 export function AquaTrace() {
@@ -45,40 +61,52 @@ export function AquaTrace() {
   const { sites, siteFor } = useRegion()
   const activeSite = siteFor('aquatrace')
   const [data, setData] = useState<WellsResponse | null>(null)
-  const [selectedWell, setSelectedWell] = useState<Well | null>(null)
-  const [idwParam, setIdwParam] = useState<string>('nitrate')
-  const [idwPower, setIdwPower] = useState<number>(2)
-  const [idwData, setIdwData] = useState<IdwResponse | null>(null)
-  const [showIdw, setShowIdw] = useState<boolean>(true)
-  const [uploadError, setUploadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const [colourBy, setColourBy] = useState<ColourBy>('worst')
+  const [hidden, setHidden] = useState<Set<WaterStatus>>(new Set())
+  const [basemap, setBasemap] = useState<BasemapKind>(savedBasemap)
+  const [showIdw, setShowIdw] = useState(true)
+  const [idwParam, setIdwParam] = useState('nitrate')
+  const [idwPower, setIdwPower] = useState(2)
+  const [idwData, setIdwData] = useState<IdwResponse | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const mapRef = useRef<L.Map | null>(null)
   const mapElRef = useRef<HTMLDivElement | null>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const basemapRef = useRef<ReturnType<typeof addBasemap> | null>(null)
+  const markersRef = useRef<Map<string, L.CircleMarker>>(new Map())
   const idwLayerRef = useRef<L.GeoJSON | null>(null)
 
-  // Bumping this number re-runs the loading effect (used by "Try again")
-  const [reloadKey, setReloadKey] = useState(0)
-  const load = () => setReloadKey((k) => k + 1)
+  // The map is made once; data layers are swapped when the site changes
+  useEffect(() => {
+    if (!mapElRef.current) return
+    const map = L.map(mapElRef.current, { zoomControl: false }).setView([12.97, 77.59], 11)
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
+    basemapRef.current = addBasemap(map, savedBasemap())
+    mapRef.current = map
+    return () => {
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  useEffect(() => basemapRef.current?.set(basemap), [basemap])
 
   // Load the wells for the selected site, again whenever the site changes
   useEffect(() => {
-    let cancelled = false // ignore the answer if the user has already switched site
+    let cancelled = false
     setError(null)
     setData(null)
-    setIdwData(null)
-    setSelectedWell(null)
+    setSelectedId(null)
     apiFetch<WellsResponse>(`/api/aquatrace/wells?site=${encodeURIComponent(activeSite)}`)
-      .then((res) => {
-        if (cancelled) return
-        setData(res)
-        if (res.wells.length > 0) setSelectedWell(res.wells[0])
-      })
+      .then((res) => { if (!cancelled) setData(res) })
       .catch((e) => { if (!cancelled) setError(e.message) })
     return () => { cancelled = true }
   }, [activeSite, reloadKey])
 
-  // The estimate layer is computed from the site's stored wells, so skip it for uploaded CSVs
   const isUpload = data?.site === 'uploaded'
 
   useEffect(() => {
@@ -93,61 +121,109 @@ export function AquaTrace() {
     return () => { cancelled = true }
   }, [data, isUpload, idwParam, idwPower])
 
+  // Draw one marker per well when the wells change
   useEffect(() => {
-    if (!data || !mapElRef.current || mapRef.current) return
-    const map = L.map(mapElRef.current)
-    // Centre on this site's wells; fall back to the site's listed location
-    const site = sites.find((s) => s.id === data.site)
-    if (data.wells.length > 0) {
-      map.fitBounds(L.latLngBounds(data.wells.map((w) => [w.lat, w.lon] as [number, number])), { padding: [30, 30] })
-    } else {
-      map.setView(site ? [site.lat, site.lon] : [12.9716, 77.5946], 12)
-    }
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map)
-
+    const map = mapRef.current
+    if (!map || !data) return
+    markersRef.current.forEach((m) => m.remove())
+    markersRef.current.clear()
     data.wells.forEach((w) => {
-      const marker = L.circleMarker([w.lat, w.lon], {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: STATUS_COLOR[w.worst_status] || '#9CA3AF',
-        fillOpacity: 1,
-      }).addTo(map)
-      marker.bindTooltip(`Well ${w.well_id}`)
-      marker.on('click', () => setSelectedWell(w))
+      const m = L.circleMarker([w.lat, w.lon], { radius: 8, color: THEME.paper, weight: 2, fillOpacity: 1 })
+        .addTo(map)
+        .bindTooltip(`Well ${w.well_id}`, { direction: 'top', offset: [0, -8] })
+      m.on('click', () => setSelectedId(w.well_id))
+      m.on('mouseover', () => setHoverId(w.well_id))
+      m.on('mouseout', () => setHoverId(null))
+      markersRef.current.set(w.well_id, m)
     })
-
-    mapRef.current = map
-    return () => {
-      map.remove()
-      mapRef.current = null
-    }
   }, [data])
 
+  // Fit the map to the wells. Kept apart from the markers: the site list can arrive after the
+  // data, and rebuilding the markers then would drop their colours.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !data) return
+    if (data.wells.length > 0) {
+      // Leave room for the panel on the left
+      map.fitBounds(L.latLngBounds(data.wells.map((w) => [w.lat, w.lon] as [number, number])), {
+        paddingTopLeft: [window.innerWidth >= 1024 ? 400 : 20, 30],
+        paddingBottomRight: [window.innerWidth >= 1024 ? 380 : 20, 30],
+      })
+    } else {
+      const site = sites.find((s) => s.id === data.site)
+      if (site) map.setView([site.lat, site.lon], 12)
+    }
+  }, [data, sites])
+
+  // Restyle markers when colouring, filters, hover or selection change
+  useEffect(() => {
+    if (!data) return
+    data.wells.forEach((w) => {
+      const m = markersRef.current.get(w.well_id)
+      if (!m) return
+      const st = statusFor(w, colourBy)
+      const isSel = w.well_id === selectedId
+      const isHover = w.well_id === hoverId
+      const off = hidden.has(st)
+      m.setStyle({
+        fillColor: STATUS_COLOR[st],
+        color: isSel ? THEME.ink : THEME.paper,
+        weight: isSel ? 3 : 2,
+        opacity: off ? 0.15 : 1,
+        fillOpacity: off ? 0.12 : 1,
+      })
+      m.setRadius(isSel || isHover ? 11 : 8)
+      if (isSel || isHover) m.bringToFront()
+    })
+  }, [data, colourBy, hidden, selectedId, hoverId])
+
+  // Estimated layer between wells
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (idwLayerRef.current) {
-      idwLayerRef.current.remove()
-      idwLayerRef.current = null
-    }
+    idwLayerRef.current?.remove()
+    idwLayerRef.current = null
     if (showIdw && idwData) {
       const vals = idwData.grid.features.map((f) => Number(f.properties?.value ?? 0))
       const minV = Math.min(...vals)
       const maxV = Math.max(...vals) || 1
       idwLayerRef.current = L.geoJSON(idwData.grid, {
+        interactive: false,
         style: (feature) => {
-          const v = Number(feature?.properties?.value ?? 0)
-          const t = (v - minV) / (maxV - minV || 1)
-          const color = t > 0.66 ? '#A61B1B' : t > 0.33 ? '#D08A1E' : '#1D6AA8'
-          return { stroke: false, fillColor: color, fillOpacity: 0.18 }
+          const t = (Number(feature?.properties?.value ?? 0) - minV) / (maxV - minV || 1)
+          const color = t > 0.66 ? THEME.danger : t > 0.33 ? THEME.warn : THEME.water
+          return { stroke: false, fillColor: color, fillOpacity: 0.22 }
         },
       }).addTo(map)
+      idwLayerRef.current.bringToBack()
     }
-    // data is listed so the layer is redrawn when the map is rebuilt for new wells
-  }, [data, idwData, showIdw])
+  }, [idwData, showIdw])
+
+  const selected = data?.wells.find((w) => w.well_id === selectedId) ?? null
+
+  const counts = useMemo(() => {
+    const c: Record<WaterStatus, number> = { WITHIN: 0, ABOVE_ACCEPTABLE: 0, ABOVE_PERMISSIBLE: 0, NOT_MEASURED: 0 }
+    data?.wells.forEach((w) => (c[statusFor(w, colourBy)] += 1))
+    return c
+  }, [data, colourBy])
+
+  const sortedWells = useMemo(
+    () => [...(data?.wells ?? [])].sort((a, b) => STATUS_ORDER.indexOf(statusFor(a, colourBy)) - STATUS_ORDER.indexOf(statusFor(b, colourBy))),
+    [data, colourBy],
+  )
+
+  const focusWell = (w: Well) => {
+    setSelectedId(w.well_id)
+    mapRef.current?.panTo([w.lat, w.lon])
+  }
+
+  const toggleStatus = (st: WaterStatus) =>
+    setHidden((prev) => {
+      const next = new Set(prev)
+      if (next.has(st)) next.delete(st)
+      else next.add(st)
+      return next
+    })
 
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -161,9 +237,8 @@ export function AquaTrace() {
         const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))
         throw new Error(err.detail || 'Upload failed')
       }
-      const uploaded: WellsResponse = await res.json()
-      setData(uploaded)
-      if (uploaded.wells.length > 0) setSelectedWell(uploaded.wells[0])
+      setData(await res.json())
+      setSelectedId(null)
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed')
     }
@@ -173,7 +248,7 @@ export function AquaTrace() {
     if (!data) return
     const header = 'well_id,lat,lon,sample_date,ph,tds,nitrate,fluoride,arsenic,lead,worst_status\n'
     const rows = data.wells.map((w) =>
-      [w.well_id, w.lat, w.lon, w.sample_date, w.values.ph ?? '', w.values.tds ?? '', w.values.nitrate ?? '', w.values.fluoride ?? '', w.values.arsenic ?? '', w.values.lead ?? '', w.worst_status].join(',')
+      [w.well_id, w.lat, w.lon, w.sample_date, w.values.ph ?? '', w.values.tds ?? '', w.values.nitrate ?? '', w.values.fluoride ?? '', w.values.arsenic ?? '', w.values.lead ?? '', w.worst_status].join(','),
     )
     const blob = new Blob([header + rows.join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
@@ -184,131 +259,195 @@ export function AquaTrace() {
     URL.revokeObjectURL(url)
   }
 
-  if (error) return <div className="max-w-7xl mx-auto p-4"><ErrorState message={error} onRetry={load} /></div>
-  if (!data) return <div className="max-w-7xl mx-auto p-4"><LoadingState /></div>
+  const flagged = counts.ABOVE_ACCEPTABLE + counts.ABOVE_PERMISSIBLE
+  const measured = (data?.wells.length ?? 0) - counts.NOT_MEASURED
 
-  return (
-    <div>
-      <SyntheticBanner show={data.evidence.class === 'SYNTHETIC'} />
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 space-y-3">
-          <div ref={mapElRef} className="w-full h-[420px] rounded-md border border-line z-10" />
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-            <div className="flex flex-wrap items-center gap-3">
-              {(['WITHIN', 'ABOVE_ACCEPTABLE', 'ABOVE_PERMISSIBLE'] as const).map((st) => (
-                <span key={st} className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-full inline-block ring-2 ring-white" style={{ background: STATUS_COLOR[st] }} aria-hidden="true" />
-                  {st === 'WITHIN' ? 'Within limit' : st === 'ABOVE_ACCEPTABLE' ? 'Above acceptable' : 'Above permissible'}
-                </span>
+  const panel = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">AquaTrace</h1>
+          <p className="text-sm text-muted">
+            {isUpload ? 'Your uploaded wells' : sites.find((s) => s.id === data?.site)?.name ?? activeSite}
+          </p>
+        </div>
+        {data && <EvidenceBadge evidence={data.evidence} />}
+      </div>
+      {data?.evidence.class === 'SYNTHETIC' && <DemoDataLine />}
+      <SitePicker module="aquatrace" />
+
+      {error && <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {!data && !error && <p className="text-sm text-muted">Loading wells…</p>}
+
+      {data && (
+        <>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="readout text-5xl">{flagged}</span>
+              <span className="text-muted">of {measured} wells above a limit</span>
+            </div>
+            <p className="mt-1 text-xs text-muted">Checked against {data.limits_source}.</p>
+            {/* Proportion bar: one segment per status */}
+            <div className="mt-3 flex h-2 overflow-hidden rounded-sm bg-raised" aria-hidden="true">
+              {STATUS_ORDER.map((st) => (
+                <div key={st} style={{ width: `${(counts[st] / (data.wells.length || 1)) * 100}%`, background: STATUS_COLOR[st] }} />
               ))}
             </div>
-            {isUpload ? (
-              <span>The estimated layer is not available for uploaded wells.</span>
-            ) : (
-              <label className="inline-flex items-center gap-2 font-medium text-ink cursor-pointer">
-                <input type="checkbox" checked={showIdw} onChange={(e) => setShowIdw(e.target.checked)} />
-                Shade estimated levels between wells (modelled)
-              </label>
-            )}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 panel p-5 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h1 className="text-2xl font-bold">AquaTrace</h1>
-              <p className="text-sm text-muted">
-                {isUpload ? 'Your uploaded wells' : sites.find((s) => s.id === data.site)?.name ?? data.site}. Checked against {data.limits_source}
-              </p>
-            </div>
-            <EvidenceBadge evidence={data.evidence} />
           </div>
 
-          <SitePicker module="aquatrace" />
-
-          <div className="note">
-            Nearby groundwater measurements do <strong>not</strong> certify household drinking-water safety.
-          </div>
-
-          {selectedWell && (
-            <div className="space-y-3 border-t border-line pt-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">Well {selectedWell.well_id}</h2>
-                <StatusChip status={selectedWell.worst_status} />
+          <div className="space-y-2">
+            <label htmlFor="colour-by" className="label">Colour wells by</label>
+            <select id="colour-by" value={colourBy} onChange={(e) => setColourBy(e.target.value as ColourBy)} className="field">
+              <option value="worst">Worst result at each well</option>
+              {(['nitrate', 'tds', 'fluoride', 'arsenic', 'lead', 'ph'] as const).map((p) => (
+                <option key={p} value={p}>{PARAM_LABEL[p]}</option>
+              ))}
+            </select>
+            <fieldset>
+              <legend className="sr-only">Show or hide wells by status</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {STATUS_ORDER.filter((st) => counts[st] > 0).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-pressed={!hidden.has(st)}
+                    onClick={() => toggleStatus(st)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                      hidden.has(st) ? 'border-line text-muted line-through' : 'border-ink/25 text-ink'
+                    }`}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR[st] }} aria-hidden="true" />
+                    {STATUS_LABEL[st]} <span className="tabular-nums text-muted">{counts[st]}</span>
+                  </button>
+                ))}
               </div>
-              <p className="text-sm text-ink">{selectedWell.summary_public}</p>
+            </fieldset>
+          </div>
 
-              {mode === 'technical' && (
-                <div className="space-y-3">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm border-collapse">
-                      <thead>
-                        <tr className="border-b border-ink text-left text-muted">
-                          <th className="py-1.5">Parameter</th>
-                          <th className="py-1.5">Value</th>
-                          <th className="py-1.5">Limit</th>
-                          <th className="py-1.5">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line tabular-nums">
-                        {selectedWell.flags.map((f) => (
-                          <tr key={f.parameter}>
-                            <td className="py-1.5 font-medium">{PARAM_LABEL[f.parameter] ?? f.parameter}</td>
-                            <td className="py-1.5">
-                              {f.value === null ? 'Not measured' : `${f.value} ${selectedWell.units[f.parameter] || ''}`}
-                            </td>
-                            <td className="py-1.5">{f.permissible ?? '—'}</td>
-                            <td className="py-1.5"><StatusChip status={f.status} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="note space-y-2">
-                    <div className="font-semibold text-ink">Estimated layer (inverse distance weighting, modelled)</div>
-                    <div className="flex flex-wrap gap-3 items-center">
-                      <label className="flex items-center gap-1.5">
-                        Parameter
-                        <select value={idwParam} onChange={(e) => setIdwParam(e.target.value)} className="field w-auto py-1">
-                          <option value="nitrate">Nitrate</option>
-                          <option value="tds">TDS</option>
-                          <option value="fluoride">Fluoride</option>
-                          <option value="ph">pH</option>
-                        </select>
-                      </label>
-                      <label className="flex items-center gap-1.5">
-                        Power {idwPower}
-                        <input type="range" min={1} max={3} step={0.5} value={idwPower} onChange={(e) => setIdwPower(Number(e.target.value))} />
-                      </label>
-                    </div>
-                    {idwData && (
-                      <div className="text-muted">
-                        Leave-one-out mean absolute error: <strong>{idwData.validation.mae} {idwData.unit}</strong> ({idwData.wells_used} wells)
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
+          <div>
+            <h2 className="mb-1 text-sm font-semibold">Wells</h2>
+            <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded border border-line" onMouseLeave={() => setHoverId(null)}>
+              {sortedWells.map((w) => {
+                const st = statusFor(w, colourBy)
+                return (
+                  <li key={w.well_id}>
                     <button
                       type="button"
-                      onClick={downloadCsv}
-                      className="btn-primary"
+                      onClick={() => focusWell(w)}
+                      onMouseEnter={() => setHoverId(w.well_id)}
+                      onFocus={() => setHoverId(w.well_id)}
+                      aria-current={w.well_id === selectedId}
+                      className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-raised ${
+                        w.well_id === selectedId ? 'bg-raised' : ''
+                      } ${hidden.has(st) ? 'opacity-40' : ''}`}
                     >
-                      Download wells as CSV
+                      <span className="inline-flex items-center gap-2">
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR[st] }} aria-hidden="true" />
+                        Well {w.well_id}
+                      </span>
+                      <StatusChip status={st} />
                     </button>
-                    <label className="btn-secondary cursor-pointer">
-                      Upload wells CSV
-                      <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" />
-                    </label>
-                  </div>
-                  {uploadError && <p className="text-sm text-[#A61B1B]" role="alert">{uploadError}</p>}
-                </div>
-              )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+
+          <div className="space-y-2 border-t border-line pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Background</span>
+              <BasemapToggle value={basemap} onChange={setBasemap} />
+            </div>
+            {isUpload ? (
+              <p className="text-xs text-muted">The estimated layer is not available for uploaded wells.</p>
+            ) : (
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" checked={showIdw} onChange={(e) => setShowIdw(e.target.checked)} />
+                Shade estimated {PARAM_LABEL[idwParam]} between wells (modelled)
+              </label>
+            )}
+            {mode === 'technical' && !isUpload && (
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <label className="flex items-center gap-1.5">
+                  Parameter
+                  <select value={idwParam} onChange={(e) => setIdwParam(e.target.value)} className="field w-auto py-1">
+                    <option value="nitrate">Nitrate</option>
+                    <option value="tds">TDS</option>
+                    <option value="fluoride">Fluoride</option>
+                    <option value="ph">pH</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-1.5">
+                  Power {idwPower}
+                  <input type="range" min={1} max={3} step={0.5} value={idwPower} onChange={(e) => setIdwPower(Number(e.target.value))} />
+                </label>
+                {idwData && (
+                  <p className="w-full text-xs text-muted">
+                    Leave-one-out mean absolute error {idwData.validation.mae} {idwData.unit} ({idwData.wells_used} wells).
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <p className="note">A nearby well result does not certify the water in a particular household.</p>
+
+          {mode === 'technical' && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={downloadCsv} className="btn-secondary">Download wells as CSV</button>
+              <label className="btn-secondary cursor-pointer">
+                Upload wells CSV
+                <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" />
+              </label>
+              {uploadError && <p className="w-full text-sm text-danger" role="alert">{uploadError}</p>}
             </div>
           )}
+        </>
+      )}
+    </>
+  )
+
+  const inspector = selected && (
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-bold">Well {selected.well_id}</h2>
+          <p className="text-xs text-muted">Sampled {selected.sample_date}</p>
         </div>
+        <button type="button" onClick={() => setSelectedId(null)} className="rounded p-1 text-muted hover:bg-raised hover:text-ink" aria-label="Close well details">
+          <X className="h-4 w-4" />
+        </button>
       </div>
+      <StatusChip status={selected.worst_status} />
+      <p className="text-sm">{selected.summary_public}</p>
+
+      {/* Each measured value as a share of its permissible limit; the tick marks the limit */}
+      <ul className="space-y-3">
+        {selected.flags.map((f) => {
+          const limit = typeof f.permissible === 'number' ? f.permissible : null
+          const share = f.value !== null && limit ? Math.min(1.6, f.value / limit) : null
+          return (
+            <li key={f.parameter} className="text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="font-medium">{PARAM_LABEL[f.parameter] ?? f.parameter}</span>
+                <span className="tabular-nums text-muted">
+                  {f.value === null ? 'Not measured' : `${f.value} ${selected.units[f.parameter] || ''}`}
+                  {mode === 'technical' && f.permissible !== undefined && ` (limit ${f.permissible})`}
+                </span>
+              </div>
+              {share !== null && (
+                <div className="relative mt-1 h-1.5 rounded-sm bg-raised">
+                  <div className="h-full rounded-sm" style={{ width: `${(share / 1.6) * 100}%`, background: STATUS_COLOR[f.status] }} />
+                  <div className="absolute -top-1 h-3.5 w-px bg-ink" style={{ left: `${(1 / 1.6) * 100}%` }} aria-hidden="true" />
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="text-xs text-muted">The tick on each bar is the permissible limit.</p>
     </div>
   )
+
+  return <MapWorkspace mapRef={mapElRef} panel={panel} inspector={inspector || undefined} />
 }

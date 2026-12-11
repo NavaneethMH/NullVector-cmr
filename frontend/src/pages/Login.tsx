@@ -8,7 +8,7 @@ export function Login() {
   const { login, enterDemoMode } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from || '/overview'
+  const from = (location.state as { from?: string } | null)?.from || '/explore'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -89,7 +89,7 @@ export function Login() {
             </div>
           </div>
 
-          {error && <p role="alert" className="text-sm text-[#7A1A1A] border-l-4 border-[#A61B1B] bg-[#FBEDED] px-3 py-2">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger border-l-4 border-danger bg-danger/10 px-3 py-2">{error}</p>}
 
           <button
             type="submit"

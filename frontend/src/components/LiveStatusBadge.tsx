@@ -3,7 +3,7 @@ import { useLiveFeed } from '../context/LiveFeedContext'
 export function LiveStatusBadge() {
   const { status, reconnect } = useLiveFeed()
 
-  const dot = status === 'live' ? 'bg-land live-pulse' : status === 'connecting' ? 'bg-methane' : 'bg-muted/50'
+  const dot = status === 'live' ? 'bg-land' : status === 'connecting' ? 'bg-warn' : 'bg-muted/50'
   const label = status === 'live' ? 'Live updates on' : status === 'connecting' ? 'Connecting…' : 'Live updates off'
 
   return (

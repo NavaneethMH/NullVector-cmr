@@ -141,7 +141,7 @@ export function Optimise() {
                   type="button"
                   onClick={() => setBudget(p)}
                   aria-pressed={budget === p}
-                  className={`btn rounded-full px-3 py-1 text-xs ${budget === p ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:border-ink/40 hover:text-ink'}`}
+                  className={`btn rounded-full px-3 py-1 text-xs ${budget === p ? 'bg-ink text-paper' : 'border border-line bg-surface text-muted hover:border-ink/40 hover:text-ink'}`}
                 >
                   {inr(p)}
                 </button>
@@ -168,7 +168,7 @@ export function Optimise() {
                   step={1}
                   value={weights[k]}
                   onChange={(e) => setWeights({ ...weights, [k]: Number(e.target.value) })}
-                  className="w-full accent-[#1E5A44]"
+                  className="w-full accent-ink"
                 />
               </div>
             ))}
@@ -203,7 +203,7 @@ export function Optimise() {
 
         <div className="lg:col-span-8 space-y-4">
           {result.message && (
-            <div className="px-4 py-3 rounded-sm border-l-4 border-methane bg-[#FBF1DC] text-sm text-[#6B3D0A]">
+            <div className="px-4 py-3 rounded-sm border-l-4 border-methane bg-warn/10 text-sm text-warn">
               {result.message}
             </div>
           )}
@@ -281,7 +281,7 @@ export function Optimise() {
         {scenariosLoading ? (
           <p className="text-sm text-muted">Loading saved scenarios…</p>
         ) : scenariosError ? (
-          <p className="text-sm text-[#A61B1B]">Saved scenarios could not be loaded. {scenariosError}</p>
+          <p className="text-sm text-danger">Saved scenarios could not be loaded. {scenariosError}</p>
         ) : scenarios.length === 0 ? (
           <p className="text-sm text-muted">Nothing saved yet. Name the current setup above and save it to compare later.</p>
         ) : (
@@ -292,7 +292,7 @@ export function Optimise() {
                 type="button"
                 onClick={() => setInspected(sc)}
                 aria-pressed={inspected?.id === sc.id}
-                className={`lift text-left p-3.5 rounded-md border bg-white ${
+                className={`text-left p-3.5 rounded-md border bg-surface ${
                   inspected?.id === sc.id ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-ink/40'
                 }`}
               >

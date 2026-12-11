@@ -20,10 +20,10 @@ export function LoadingState({ label = 'Loading data…' }: { label?: string }) 
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="space-y-3 rounded-md border border-[#E5B8B8] bg-[#FBEDED] p-5 text-[#7A1A1A]" role="alert">
+    <div className="space-y-3 rounded-md border border-danger/40 bg-danger/10 p-5 text-danger" role="alert">
       <p className="text-sm"><strong className="font-semibold">Could not load this page.</strong> {message}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="btn bg-[#A61B1B] px-3 py-1.5 text-white hover:bg-[#861515]">
+        <button type="button" onClick={onRetry} className="btn bg-danger px-3 py-1.5 text-paper hover:bg-danger/80">
           Try again
         </button>
       )}

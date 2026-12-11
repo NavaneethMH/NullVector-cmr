@@ -17,6 +17,7 @@ import { apiFetch } from '../api/client'
 import { MODULES, ModuleKey, moduleName } from '../lib/modules'
 import { Intervention } from '../types'
 import { CountUp } from './motion/CountUp'
+import { AXIS_TICK, THEME, TOOLTIP_STYLE } from '../lib/theme'
 
 interface SweepPoint {
   budget: number
@@ -48,8 +49,8 @@ interface Props {
 }
 
 const MODULE_KEYS: ModuleKey[] = ['aquatrace', 'methanemap', 'mineregen']
-const AXIS = { fontSize: 11, fill: '#58635E' }
-const TOOLTIP = { border: '1px solid #D9DED9', borderRadius: 4, fontSize: 12 }
+const AXIS = AXIS_TICK
+const TOOLTIP = TOOLTIP_STYLE
 
 // ₹ in the Indian way: lakh (1,00,000) and crore (1,00,00,000)
 export function inr(n: number): string {
@@ -154,20 +155,20 @@ export function BudgetAnalysis({ allocation, weights, onPickBudget }: Props) {
                   >
                     <defs>
                       <linearGradient id="scoreFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#1E5A44" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#1E5A44" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor={THEME.ink} stopOpacity={0.35} />
+                        <stop offset="100%" stopColor={THEME.ink} stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="#E7EAE7" vertical={false} />
-                    <XAxis dataKey="budget" type="number" domain={[0, 'dataMax']} tickFormatter={inrAxis} tick={AXIS} tickLine={false} axisLine={{ stroke: '#D9DED9' }} minTickGap={28} />
+                    <CartesianGrid stroke={THEME.grid} vertical={false} />
+                    <XAxis dataKey="budget" type="number" domain={[0, 'dataMax']} tickFormatter={inrAxis} tick={AXIS} tickLine={false} axisLine={{ stroke: THEME.line }} minTickGap={28} />
                     <YAxis tick={AXIS} tickLine={false} axisLine={false} width={36} />
                     <Tooltip
                       contentStyle={TOOLTIP}
                       labelFormatter={(b) => `Budget ${inr(Number(b))}`}
                       formatter={(v, _n, item) => [`${v} (${(item.payload as SweepPoint).selected_count} fixes)`, 'Total score']}
                     />
-                    <Area type="stepAfter" dataKey="total_score" stroke="#1E5A44" strokeWidth={2} fill="url(#scoreFill)" animationDuration={700} />
-                    <ReferenceLine x={Math.min(allocation.budget, sweep.full_cost)} stroke="#1B2622" strokeDasharray="4 3" label={{ value: 'Your budget', position: 'insideTopRight', fontSize: 11, fill: '#1B2622' }} />
+                    <Area type="stepAfter" dataKey="total_score" stroke={THEME.ink} strokeWidth={2} fill="url(#scoreFill)" animationDuration={700} />
+                    <ReferenceLine x={Math.min(allocation.budget, sweep.full_cost)} stroke={THEME.ink} strokeDasharray="4 3" label={{ value: 'Your budget', position: 'insideTopRight', fontSize: 11, fill: THEME.ink }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -179,14 +180,14 @@ export function BudgetAnalysis({ allocation, weights, onPickBudget }: Props) {
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={sweep.points.map((p) => ({ budget: p.budget, ...Object.fromEntries(MODULE_KEYS.map((k) => [k, p.by_module[k] ?? 0])) }))}>
-                    <CartesianGrid stroke="#E7EAE7" vertical={false} />
-                    <XAxis dataKey="budget" type="number" domain={[0, 'dataMax']} tickFormatter={inrAxis} tick={AXIS} tickLine={false} axisLine={{ stroke: '#D9DED9' }} minTickGap={28} />
+                    <CartesianGrid stroke={THEME.grid} vertical={false} />
+                    <XAxis dataKey="budget" type="number" domain={[0, 'dataMax']} tickFormatter={inrAxis} tick={AXIS} tickLine={false} axisLine={{ stroke: THEME.line }} minTickGap={28} />
                     <YAxis tickFormatter={inrAxis} tick={AXIS} tickLine={false} axisLine={false} width={44} />
                     <Tooltip contentStyle={TOOLTIP} labelFormatter={(b) => `Budget ${inr(Number(b))}`} formatter={(v, n) => [inr(Number(v)), moduleName(String(n))]} />
                     {MODULE_KEYS.map((k) => (
                       <Area key={k} type="stepAfter" dataKey={k} stackId="m" stroke={MODULES[k].color} fill={MODULES[k].color} fillOpacity={0.55} animationDuration={700} />
                     ))}
-                    <ReferenceLine x={Math.min(allocation.budget, sweep.full_cost)} stroke="#1B2622" strokeDasharray="4 3" />
+                    <ReferenceLine x={Math.min(allocation.budget, sweep.full_cost)} stroke={THEME.ink} strokeDasharray="4 3" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -232,8 +233,8 @@ export function BudgetAnalysis({ allocation, weights, onPickBudget }: Props) {
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-              <CartesianGrid stroke="#E7EAE7" />
-              <XAxis dataKey="cost" type="number" name="Cost" unit=" L" tick={AXIS} tickLine={false} axisLine={{ stroke: '#D9DED9' }} />
+              <CartesianGrid stroke={THEME.grid} />
+              <XAxis dataKey="cost" type="number" name="Cost" unit=" L" tick={AXIS} tickLine={false} axisLine={{ stroke: THEME.line }} />
               <YAxis dataKey="score" type="number" name="Score" tick={AXIS} tickLine={false} axisLine={false} width={36} />
               <ZAxis range={[90, 90]} />
               <Tooltip
@@ -243,7 +244,7 @@ export function BudgetAnalysis({ allocation, weights, onPickBudget }: Props) {
                   const d = payload?.[0]?.payload as (typeof scatter)[number] | undefined
                   if (!d) return null
                   return (
-                    <div className="rounded border border-line bg-white px-2.5 py-1.5 text-xs shadow-sm">
+                    <div className="rounded border border-line bg-surface px-2.5 py-1.5 text-xs shadow-sm">
                       <div className="font-semibold">{d.name}</div>
                       <div className="text-muted">
                         {moduleName(d.module)} · {inr(d.cost * 1e5)} · score {d.score} · {d.funded ? 'funded' : 'not funded'}
@@ -256,8 +257,8 @@ export function BudgetAnalysis({ allocation, weights, onPickBudget }: Props) {
                 {scatter.map((d) => (
                   <Cell
                     key={d.id}
-                    fill={d.funded ? MODULES[d.module]?.color ?? '#58635E' : '#ffffff'}
-                    stroke={MODULES[d.module]?.color ?? '#58635E'}
+                    fill={d.funded ? MODULES[d.module]?.color ?? THEME.muted : THEME.paper}
+                    stroke={MODULES[d.module]?.color ?? THEME.muted}
                     strokeWidth={2}
                   />
                 ))}

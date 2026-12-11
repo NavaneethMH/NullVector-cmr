@@ -130,7 +130,7 @@ export function DescentHero({ intro }: { intro: ReactNode }) {
   const introOpacity = still ? 1 : clamp01(1 - (progress - 0.1) / 0.08)
 
   return (
-    <section ref={sectionRef} className="relative bg-[#0c1612]" style={{ height: still ? 'auto' : '460vh' }} aria-label="Introduction">
+    <section ref={sectionRef} className="relative bg-paper" style={{ height: still ? 'auto' : '460vh' }} aria-label="Introduction">
       <div
         ref={stickyRef}
         onPointerMove={onPointerMove}
@@ -195,7 +195,7 @@ export function DescentHero({ intro }: { intro: ReactNode }) {
         {/* Scroll progress rail */}
         {!still && (
           <div aria-hidden="true" className="absolute right-4 top-1/2 hidden h-40 w-px -translate-y-1/2 bg-white/25 sm:block">
-            <div className="w-px bg-white" style={{ height: `${progress * 100}%` }} />
+            <div className="w-px bg-surface" style={{ height: `${progress * 100}%` }} />
           </div>
         )}
         {!still && (

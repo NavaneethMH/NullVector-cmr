@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Pause, Play } from 'lucide-react'
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { apiFetch } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
-import { ErrorState, LoadingState } from '../components/States'
-import { SyntheticBanner } from '../components/SyntheticBanner'
+import { ErrorState } from '../components/States'
+import { SitePicker } from '../components/SitePicker'
+import { BasemapToggle, DemoDataLine, MapWorkspace } from '../components/workspace/MapWorkspace'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
-import { SitePicker } from '../components/SitePicker'
+import { addBasemap, BasemapKind, savedBasemap } from '../lib/basemap'
+import { prefersReducedMotion } from '../lib/motion'
+import { AXIS_TICK, THEME, TOOLTIP_STYLE } from '../lib/theme'
 import { Evidence } from '../types'
 
 interface MethanePoint {
@@ -32,128 +36,264 @@ interface MethaneResponse {
   evidence: Evidence
 }
 
+const fmtDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
 export function MethaneMap() {
   const { mode } = useMode()
   const { siteFor } = useRegion()
   const activeSite = siteFor('methanemap')
   const [data, setData] = useState<MethaneResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const mapElRef = useRef<HTMLDivElement | null>(null)
-
-  // Bumping this number re-runs the loading effect (used by "Try again")
   const [reloadKey, setReloadKey] = useState(0)
-  const load = () => setReloadKey((k) => k + 1)
+  const [dayIdx, setDayIdx] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [basemap, setBasemap] = useState<BasemapKind>(savedBasemap)
 
-  // Load the selected site, again whenever the site changes
-  useEffect(() => {
-    let cancelled = false // ignore the answer if the user has already switched site
-    setError(null)
-    setData(null)
-    apiFetch<MethaneResponse>(`/api/methanemap/series?site=${encodeURIComponent(activeSite)}`)
-      .then((res) => { if (!cancelled) setData(res) })
-      .catch((e) => { if (!cancelled) setError(e.message) })
-    return () => { cancelled = true }
-  }, [activeSite, reloadKey])
+  const mapElRef = useRef<HTMLDivElement | null>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const basemapRef = useRef<ReturnType<typeof addBasemap> | null>(null)
+  const siteLayerRef = useRef<L.GeoJSON | null>(null)
+  const pixelRef = useRef<L.Path | null>(null)
 
   useEffect(() => {
-    if (!data || !mapElRef.current || mapRef.current) return
-    const map = L.map(mapElRef.current)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map)
-
-    const siteLayer = L.geoJSON(data.site_geojson, {
-      style: { color: '#A85B12', weight: 2, fillOpacity: 0.12 },
-      pointToLayer: (_, latlng) => L.circleMarker(latlng, { radius: 7, color: '#ffffff', weight: 2, fillColor: '#1B2622', fillOpacity: 1 }),
-    }).addTo(map)
-    // Centre on this site's landfill and satellite pixel
-    map.fitBounds(siteLayer.getBounds(), { padding: [30, 30] })
-
+    if (!mapElRef.current) return
+    const map = L.map(mapElRef.current, { zoomControl: false }).setView([13.1, 77.65], 11)
+    L.control.zoom({ position: 'topright' }).addTo(map)
+    basemapRef.current = addBasemap(map, savedBasemap())
     mapRef.current = map
     return () => {
       map.remove()
       mapRef.current = null
     }
+  }, [])
+
+  useEffect(() => basemapRef.current?.set(basemap), [basemap])
+
+  useEffect(() => {
+    let cancelled = false
+    setError(null)
+    setData(null)
+    setPlaying(false)
+    apiFetch<MethaneResponse>(`/api/methanemap/series?site=${encodeURIComponent(activeSite)}`)
+      .then((res) => {
+        if (cancelled) return
+        setData(res)
+        // Start on the most recent flagged day, or the last day if none
+        const lastFlag = res.series.map((p) => p.anomaly).lastIndexOf(true)
+        setDayIdx(lastFlag >= 0 ? lastFlag : res.series.length - 1)
+      })
+      .catch((e) => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [activeSite, reloadKey])
+
+  // Landfill point and satellite pixel
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !data) return
+    siteLayerRef.current?.remove()
+    pixelRef.current = null
+    siteLayerRef.current = L.geoJSON(data.site_geojson, {
+      // Leaflet applies this style to the point's circle too, so style each feature by its role
+      style: (f) =>
+        f?.properties?.role === 'landfill_point'
+          ? { radius: 7, color: THEME.paper, weight: 2, fillColor: THEME.ink, fillOpacity: 1 }
+          : { color: THEME.methane, weight: 2, fillColor: THEME.methane, fillOpacity: 0.2 },
+      pointToLayer: (_, latlng) => L.circleMarker(latlng).bindTooltip('Landfill', { direction: 'top', offset: [0, -8] }),
+      onEachFeature: (f, layer) => {
+        if (f.properties?.role === 'satellite_pixel') {
+          pixelRef.current = layer as L.Path
+          layer.bindTooltip('One satellite pixel, about 5.5 × 7 km', { sticky: true })
+        }
+      },
+    }).addTo(map)
+    // Keep the landfill dot above the pixel's fill
+    siteLayerRef.current.eachLayer((l) => {
+      if (l instanceof L.CircleMarker) l.bringToFront()
+    })
+    map.fitBounds(siteLayerRef.current.getBounds(), {
+      paddingTopLeft: [window.innerWidth >= 1024 ? 400 : 20, 30],
+      paddingBottomRight: [30, window.innerWidth >= 1024 ? 300 : 30],
+    })
   }, [data])
 
-  if (error) return <div className="max-w-7xl mx-auto p-4"><ErrorState message={error} onRetry={load} /></div>
-  if (!data) return <div className="max-w-7xl mx-auto p-4"><LoadingState /></div>
+  const range = useMemo(() => {
+    const v = data?.series.map((p) => p.xch4_ppb) ?? [0]
+    return { min: Math.min(...v), max: Math.max(...v) }
+  }, [data])
 
-  return (
-    <div>
-      <SyntheticBanner show={data.evidence.class === 'SYNTHETIC'} />
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 space-y-3">
-          <div ref={mapElRef} className="w-full h-[380px] rounded-md border border-line z-10" />
-          <p className="text-sm text-muted">
-            The dark dot is the landfill. The shaded box is one satellite pixel, about 5.5 × 7 km, which is the smallest area the satellite can tell apart.
-          </p>
+  const day = data?.series[dayIdx]
+
+  // The pixel's colour follows the chosen day: brighter for higher methane, red when flagged
+  useEffect(() => {
+    if (!pixelRef.current || !day) return
+    const t = (day.xch4_ppb - range.min) / (range.max - range.min || 1)
+    pixelRef.current.setStyle({
+      fillColor: day.anomaly ? THEME.danger : THEME.methane,
+      color: day.anomaly ? THEME.danger : THEME.methane,
+      fillOpacity: 0.08 + t * 0.3,
+    })
+  }, [day, range])
+
+  // Play through the days, a few per second. Only runs when the person presses play.
+  useEffect(() => {
+    if (!playing || !data) return
+    const id = window.setInterval(() => {
+      setDayIdx((i) => {
+        if (i >= data.series.length - 1) {
+          setPlaying(false)
+          return i
+        }
+        return i + 1
+      })
+    }, prefersReducedMotion() ? 900 : 260)
+    return () => window.clearInterval(id)
+  }, [playing, data])
+
+  const flaggedDays = data?.series.map((p, i) => ({ p, i })).filter(({ p }) => p.anomaly) ?? []
+
+  const panel = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">MethaneMap</h1>
+          <p className="text-sm text-muted">{data?.name ?? activeSite}</p>
         </div>
+        {data && <EvidenceBadge evidence={data.evidence} />}
+      </div>
+      {data?.evidence.class === 'SYNTHETIC' && <DemoDataLine />}
+      <SitePicker module="methanemap" />
 
-        <div className="lg:col-span-7 panel p-5 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h1 className="text-2xl font-bold">MethaneMap</h1>
-              <p className="text-sm text-muted">{data.name}</p>
+      {error && <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {!data && !error && <p className="text-sm text-muted">Loading readings…</p>}
+
+      {data && (
+        <>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="readout text-5xl">{data.anomaly_count}</span>
+              <span className="text-muted">of {data.valid_days} measured days flagged</span>
             </div>
-            <EvidenceBadge evidence={data.evidence} />
+            <p className="mt-2 text-sm text-muted">
+              {mode === 'public'
+                ? 'A flagged day had much more methane than the weeks before it. It is a reason to check the site, not proof of a leak.'
+                : `${data.method.name}: flagged when z > ${data.method.z_threshold} against the previous ${data.method.window_days} days (at least ${(data.method as { min_window_points?: number }).min_window_points ?? 10} readings).`}
+            </p>
           </div>
-
-          <SitePicker module="methanemap" />
 
           {!data.sufficient_data && (
-            <div className="px-3 py-2 rounded-sm border-l-4 border-methane bg-[#FBF1DC] text-sm text-[#6B3D0A]">
-              Too few satellite observations ({data.valid_days} valid days) for a reliable trend.
+            <p className="rounded border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
+              Too few satellite readings ({data.valid_days} valid days) for a reliable trend.
+            </p>
+          )}
+
+          {flaggedDays.length > 0 && (
+            <div>
+              <h2 className="mb-1 text-sm font-semibold">Flagged days</h2>
+              <ul className="flex flex-wrap gap-1.5">
+                {flaggedDays.map(({ p, i }) => (
+                  <li key={p.date}>
+                    <button
+                      type="button"
+                      onClick={() => { setPlaying(false); setDayIdx(i) }}
+                      aria-pressed={i === dayIdx}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${i === dayIdx ? 'border-danger bg-danger/15 text-ink' : 'border-line text-muted hover:border-ink/40 hover:text-ink'}`}
+                    >
+                      {fmtDate(p.date)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
-          <p className="text-sm text-muted">
-            {mode === 'public'
-              ? `Unusual methane levels were seen on ${data.anomaly_count} days out of ${data.valid_days} measured. This is a signal to investigate, not proof of a leak.`
-              : `Detected ${data.anomaly_count} potential anomaly days out of ${data.valid_days} valid observation days (${data.total_days}-day period).`}
+          <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
+            <span className="text-sm font-semibold">Background</span>
+            <BasemapToggle value={basemap} onChange={setBasemap} />
+          </div>
+
+          <p className="note">
+            The white dot is the landfill. The shaded box is one satellite pixel, about 5.5 × 7 km: the smallest area the satellite can tell apart, so a flag points to an area, not a single source.
           </p>
 
-          <div>
-          <p className="text-xs text-muted">Methane concentration (XCH4, ppb) per valid day. <span className="text-methane" aria-hidden="true">▲</span> Flagged day, well above the recent {data.method.window_days}-day pattern</p>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data.series}>
-                <CartesianGrid stroke="#E7EAE7" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#58635E' }} tickLine={false} axisLine={{ stroke: '#D9DED9' }} minTickGap={24} />
-                <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11, fill: '#58635E' }} tickLine={false} axisLine={false} width={48} />
-                <Tooltip contentStyle={{ border: '1px solid #D9DED9', borderRadius: 4, fontSize: 12 }} />
-                <Line
-                  type="linear"
-                  dataKey="xch4_ppb"
-                  stroke="#1B2622"
-                  strokeWidth={1.5}
-                  dot={(props: { cx?: number; cy?: number; payload?: MethanePoint }) => {
-                    if (!props.payload?.anomaly || props.cx === undefined || props.cy === undefined) {
-                      return <circle key={props.payload?.date} cx={props.cx} cy={props.cy} r={2} fill="#1B2622" />
-                    }
-                    return (
-                      <polygon
-                        key={props.payload.date}
-                        points={`${props.cx},${props.cy - 6} ${props.cx - 5},${props.cy + 4} ${props.cx + 5},${props.cy + 4}`}
-                        fill="#A85B12"
-                      />
-                    )
-                  }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-          </div>
+          {mode === 'technical' && <p className="text-xs text-muted">Limitations: {data.evidence.limitations}</p>}
+        </>
+      )}
+    </>
+  )
 
+  const bottom = data && day && (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (dayIdx >= data.series.length - 1) setDayIdx(0)
+            setPlaying((p) => !p)
+          }}
+          className="btn-secondary px-3 py-1.5"
+          aria-label={playing ? 'Pause' : 'Play through the days'}
+        >
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <div aria-live="polite" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="font-semibold">{fmtDate(day.date)}</span>
+          <span><span className="readout text-2xl">{day.xch4_ppb.toFixed(1)}</span> <span className="text-sm text-muted">ppb methane</span></span>
           {mode === 'technical' && (
-            <div className="note space-y-1">
-              <div><span className="font-semibold text-ink">Method:</span> {data.method.name} (window = {data.method.window_days} days, z &gt; {data.method.z_threshold})</div>
-              <div><span className="font-semibold text-ink">Limitations:</span> {data.evidence.limitations}</div>
-            </div>
+            <span className="text-sm text-muted tabular-nums">z {day.z_score === null ? 'not enough history' : day.z_score.toFixed(2)}, QA {day.qa_value}</span>
           )}
+          {day.anomaly && <span className="text-sm font-semibold text-danger">Flagged</span>}
         </div>
       </div>
+
+      <div className="h-36 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            data={data.series}
+            margin={{ top: 6, right: 8, bottom: 0, left: 0 }}
+            onClick={(s) => {
+              const i = Number(s?.activeTooltipIndex)
+              if (Number.isFinite(i)) { setPlaying(false); setDayIdx(i) }
+            }}
+            style={{ cursor: 'pointer' }}
+          >
+            <CartesianGrid stroke={THEME.grid} vertical={false} />
+            <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: THEME.line }} minTickGap={28} />
+            <YAxis domain={['auto', 'auto']} tick={AXIS_TICK} tickLine={false} axisLine={false} width={44} />
+            <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(d) => fmtDate(String(d))} formatter={(v) => [`${v} ppb`, 'Methane']} />
+            <ReferenceLine x={day.date} stroke={THEME.ink} strokeDasharray="3 3" />
+            <Line
+              type="linear"
+              dataKey="xch4_ppb"
+              stroke={THEME.methane}
+              strokeWidth={1.5}
+              isAnimationActive={false}
+              dot={(props: { cx?: number; cy?: number; payload?: MethanePoint }) => {
+                const { cx, cy, payload } = props
+                if (cx === undefined || cy === undefined || !payload) return <g />
+                if (!payload.anomaly) return <circle key={payload.date} cx={cx} cy={cy} r={2} fill={THEME.methane} />
+                return <polygon key={payload.date} points={`${cx},${cy - 6} ${cx - 5},${cy + 4} ${cx + 5},${cy + 4}`} fill={THEME.danger} />
+              }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      <label className="block">
+        <span className="sr-only">Choose a day</span>
+        <input
+          type="range"
+          min={0}
+          max={data.series.length - 1}
+          value={dayIdx}
+          onChange={(e) => { setPlaying(false); setDayIdx(Number(e.target.value)) }}
+          className="w-full"
+          aria-valuetext={`${fmtDate(day.date)}, ${day.xch4_ppb} ppb${day.anomaly ? ', flagged' : ''}`}
+        />
+      </label>
+      <p className="text-xs text-muted">Triangles mark flagged days. Click the chart or drag the slider to see a day on the map.</p>
     </div>
   )
+
+  return <MapWorkspace mapRef={mapElRef} panel={panel} bottom={bottom || undefined} />
 }

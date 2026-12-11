@@ -58,7 +58,7 @@ export function TerraScan() {
       <form onSubmit={submit} className="panel p-5 space-y-4">
         <div>
           <label htmlFor="ts-photo" className="label">Photo</label>
-          <input id="ts-photo" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink hover:file:border-ink/40" />
+          <input id="ts-photo" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink hover:file:border-ink/40" />
           <p className="mt-1 text-xs text-muted">JPG, PNG or WEBP, up to 10 MB.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -75,7 +75,7 @@ export function TerraScan() {
           <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
           These coordinates are where the photo was taken.
         </label>
-        {error && <p className="text-sm text-[#A61B1B]" role="alert">{error}</p>}
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <button type="submit" className="btn-primary">
           Screen photo
         </button>

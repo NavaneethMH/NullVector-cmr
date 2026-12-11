@@ -109,7 +109,7 @@ export function createDescentScene(canvas: HTMLCanvasElement, opts: SceneOptions
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const scene = new THREE.Scene()
-  const space = new THREE.Color('#0c1612')
+  const space = new THREE.Color('#1B1916')
   const haze = new THREE.Color('#b9cdd0')
   scene.background = space.clone()
   scene.fog = new THREE.Fog(space.clone(), 140, 330)
