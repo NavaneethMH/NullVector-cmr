@@ -1,6 +1,6 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Stage 3.6 — Docker PostgreSQL 17.5 + PostGIS 3.5 Provisioned & Live Integration Verified
+- **Current phase**: Stage 4 (WP-4A, WP-4B, WP-4C, WP-4D) Implemented & Unit-Tested (external credentials & labelled RF training data PENDING)
 - **Next permitted phase**: Production Pilot / External Integration (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit

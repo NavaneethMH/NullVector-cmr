@@ -6,6 +6,7 @@ import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
+import { useRegion } from '../context/RegionContext'
 import { Evidence } from '../types'
 
 interface MineResponse {
@@ -27,6 +28,8 @@ type LayerKey = 'ndvi_before' | 'ndvi_after' | 'change'
 
 export function MineRegen() {
   const { mode } = useMode()
+  const { sites, selectedSiteId } = useRegion()
+  const activeSite = sites.find((s) => s.id === selectedSiteId && s.module === 'mineregen')?.id || 'mine-1'
   const [data, setData] = useState<MineResponse | null>(null)
   const [layer, setLayer] = useState<LayerKey>('change')
   const [opacity, setOpacity] = useState<number>(0.8)

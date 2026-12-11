@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from '../components/States'
 import { StatusChip } from '../components/StatusChip'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
+import { useRegion } from '../context/RegionContext'
 import { Evidence, Well } from '../types'
 
 interface WellsResponse {
@@ -35,6 +36,8 @@ const STATUS_COLOR: Record<string, string> = {
 
 export function AquaTrace() {
   const { mode } = useMode()
+  const { sites, selectedSiteId, setSelectedSiteId } = useRegion()
+  const activeSite = sites.find((s) => s.id === selectedSiteId && s.module === 'aquatrace')?.id || 'aqua-1'
   const [data, setData] = useState<WellsResponse | null>(null)
   const [selectedWell, setSelectedWell] = useState<Well | null>(null)
   const [idwParam, setIdwParam] = useState<string>('nitrate')

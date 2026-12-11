@@ -1,8 +1,16 @@
+import io
 from fastapi.testclient import TestClient
+from PIL import Image
 from app.auth.supabase_auth import verify_supabase_token
 from app.main import app
 
 client = TestClient(app)
+
+
+def _valid_png() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (2, 2), color=(0, 128, 0)).save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def test_supabase_auth_local_fallback():
@@ -22,7 +30,7 @@ def test_terrascan_requires_confirmation():
 def test_terrascan_valid_screen():
     res = client.post(
         "/api/terrascan/screen",
-        files={"file": ("field.jpg", b"fakejpg", "image/jpeg")},
+        files={"file": ("field.png", _valid_png(), "image/png")},
         data={"lat": "12.9716", "lon": "77.5946", "location_confirmed": "true"},
     )
     assert res.status_code == 200

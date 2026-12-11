@@ -7,6 +7,7 @@ import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
+import { useRegion } from '../context/RegionContext'
 import { Evidence } from '../types'
 
 interface MethanePoint {
@@ -32,6 +33,8 @@ interface MethaneResponse {
 
 export function MethaneMap() {
   const { mode } = useMode()
+  const { sites, selectedSiteId } = useRegion()
+  const activeSite = sites.find((s) => s.id === selectedSiteId && s.module === 'methanemap')?.id || 'methane-1'
   const [data, setData] = useState<MethaneResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const mapRef = useRef<L.Map | null>(null)
