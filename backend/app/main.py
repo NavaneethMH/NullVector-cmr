@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.auth.supabase_auth import validate_auth_config
+from app.db.migrate import run_migrations_if_enabled
 from app.models import HealthResponse
 from app.routes import aquatrace, dashboard, live, methanemap, mineregen, optimisation, sites, terrascan
 
@@ -44,6 +45,7 @@ app.include_router(live.router)
 @app.on_event("startup")
 def _on_startup():
     validate_auth_config()
+    run_migrations_if_enabled()
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["health"])

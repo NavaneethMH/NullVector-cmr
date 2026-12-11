@@ -4,12 +4,16 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 _engine: Optional[Engine] = None
 _SessionLocal: Optional[sessionmaker] = None
 
 
 def _validate_database_url(url: str) -> str:
+    # Some hosts hand out postgres://, which SQLAlchemy no longer accepts
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
     allowed = ("postgresql://", "postgresql+psycopg2://", "sqlite://")
     if not url.startswith(allowed):
         raise ValueError("Invalid DATABASE_URL scheme. Expected postgresql:// or postgresql+psycopg2://.")
@@ -28,6 +32,10 @@ def get_engine() -> Engine:
     url = _validate_database_url(raw_url)
     if url.startswith("sqlite://"):
         _engine = create_engine(url, connect_args={"check_same_thread": False})
+    elif os.getenv("VERCEL"):
+        # Serverless: each instance is short-lived and many can run at once, so keep no
+        # connections open between requests. The database's own pooler does the pooling.
+        _engine = create_engine(url, poolclass=NullPool, pool_pre_ping=True)
     else:
         _engine = create_engine(
             url,

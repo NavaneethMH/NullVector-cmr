@@ -7,6 +7,7 @@ from app.analysis.optimiser import allocate_interventions
 from app.auth.supabase_auth import verify_supabase_token
 from app.data_access import load_interventions
 from app.db.models import SavedScenario
+from app.db.readonly import is_read_only, require_writable
 from app.db.session import get_db
 
 router = APIRouter(prefix="/api/optimisation", tags=["optimisation"])
@@ -123,12 +124,13 @@ def list_scenarios(
         .order_by(SavedScenario.created_at.desc())
         .all()
     )
-    return {"scenarios": [_to_dict(r) for r in rows]}
+    return {"scenarios": [_to_dict(r) for r in rows], "read_only": is_read_only()}
 
 
 @router.post("/scenarios")
 def save_scenario(
     req: ScenarioCreateRequest,
+    _writable: None = Depends(require_writable),
     user: dict = Depends(verify_supabase_token),
     db: Session = Depends(get_db),
 ):

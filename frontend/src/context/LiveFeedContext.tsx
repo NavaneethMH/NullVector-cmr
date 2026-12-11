@@ -26,6 +26,7 @@ interface LiveFeed {
   jobs: IngestionJob[] | null
   jobsError: string | null
   lastRefresh: string | null
+  readOnly: boolean
   events: LiveEvent[]
   toasts: LiveEvent[]
   dismissToast: (id: number) => void
@@ -48,6 +49,7 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
   const [jobs, setJobs] = useState<IngestionJob[] | null>(null)
   const [jobsError, setJobsError] = useState<string | null>(null)
   const [lastRefresh, setLastRefresh] = useState<string | null>(null)
+  const [readOnly, setReadOnly] = useState(false)
   const [events, setEvents] = useState<LiveEvent[]>([])
   const [toasts, setToasts] = useState<LiveEvent[]>([])
 
@@ -62,9 +64,10 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
 
   // The socket only pushes changes; the current list comes from the REST endpoint
   const loadJobs = useCallback(() => {
-    apiFetch<{ jobs: IngestionJob[]; last_refresh: string | null }>('/api/live/jobs')
+    apiFetch<{ jobs: IngestionJob[]; last_refresh: string | null; read_only?: boolean }>('/api/live/jobs')
       .then((r) => {
         setJobs(r.jobs)
+        setReadOnly(!!r.read_only)
         setLastRefresh(r.last_refresh)
         setJobsError(null)
       })
@@ -165,7 +168,7 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
   }, [connect])
 
   return (
-    <Ctx.Provider value={{ status, jobs, jobsError, lastRefresh, events, toasts, dismissToast, reconnect }}>
+    <Ctx.Provider value={{ status, jobs, jobsError, lastRefresh, readOnly, events, toasts, dismissToast, reconnect }}>
       {children}
     </Ctx.Provider>
   )

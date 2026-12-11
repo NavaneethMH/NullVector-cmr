@@ -49,11 +49,17 @@ export function Optimise() {
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
   const [inspected, setInspected] = useState<SavedScenario | null>(null)
 
+  // A public copy with no sign-in turns saving off: every visitor would share one list
+  const [readOnly, setReadOnly] = useState(false)
+
   const loadScenarios = () => {
     setScenariosLoading(true)
     setScenariosError(null)
-    apiFetch<{ scenarios: SavedScenario[] }>('/api/optimisation/scenarios')
-      .then((res) => setScenarios(res.scenarios))
+    apiFetch<{ scenarios: SavedScenario[]; read_only?: boolean }>('/api/optimisation/scenarios')
+      .then((res) => {
+        setScenarios(res.scenarios)
+        setReadOnly(!!res.read_only)
+      })
       .catch((e) => setScenariosError(e.message))
       .finally(() => setScenariosLoading(false))
   }
@@ -255,9 +261,13 @@ export function Optimise() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold">Saved scenarios</h2>
-            <p className="text-sm text-muted">Save this budget and these priorities so you can compare them with others later.</p>
+            <p className="text-sm text-muted">
+              {readOnly
+                ? 'Saving is turned off on this public copy: it has no sign-in, so every visitor would share one list. Run TerraSentinel yourself to save scenarios.'
+                : 'Save this budget and these priorities so you can compare them with others later.'}
+            </p>
           </div>
-          <form onSubmit={handleSaveScenario} className="flex flex-wrap items-center gap-2">
+          {!readOnly && <form onSubmit={handleSaveScenario} className="flex flex-wrap items-center gap-2">
             <label htmlFor="scenario-name" className="sr-only">Scenario name</label>
             <input
               id="scenario-name"
@@ -274,11 +284,11 @@ export function Optimise() {
             >
               {saving ? 'Saving…' : 'Save scenario'}
             </button>
-          </form>
+          </form>}
         </div>
         {saveMsg && <p className="text-sm text-muted" role="status">{saveMsg}</p>}
 
-        {scenariosLoading ? (
+        {readOnly ? null : scenariosLoading ? (
           <p className="text-sm text-muted">Loading saved scenarios…</p>
         ) : scenariosError ? (
           <p className="text-sm text-danger">Saved scenarios could not be loaded. {scenariosError}</p>

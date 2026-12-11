@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.auth.supabase_auth import verify_supabase_token
+from app.db.readonly import is_read_only, require_writable
 from app.db.session import get_db
 from app.ingestion.pipeline import create_job, get_jobs, get_last_refresh, update_job_status
 from app.ingestion.stac_ingest import check_ingestion_credentials
@@ -37,12 +38,14 @@ def list_live_jobs(db: Session = Depends(get_db)):
         "last_refresh": get_last_refresh(db),
         "credentials": check_ingestion_credentials(),
         "jobs": get_jobs(db),
+        "read_only": is_read_only(),
     }
 
 
 @router.post("/api/live/trigger")
 async def trigger_ingestion(
     req: TriggerRequest,
+    _writable: None = Depends(require_writable),
     _user: dict = Depends(verify_supabase_token),
     db: Session = Depends(get_db),
 ):

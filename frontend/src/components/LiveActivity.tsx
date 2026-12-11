@@ -22,12 +22,14 @@ function timeAgo(iso: string | null): string {
 
 // Data-refresh jobs, updated over the WebSocket without reloading the page
 export function LiveActivity({ region }: { region: string }) {
-  const { jobs, jobsError, lastRefresh, events } = useLiveFeed()
+  const { jobs, jobsError, lastRefresh, readOnly, events } = useLiveFeed()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const freshIds = new Set(events.slice(0, 3).map((e) => e.job.job_id))
   // A copy hosted without a database (such as the public demo) has no refresh history at all
   const notSetUp = !!jobsError && /DATABASE_URL is not configured/.test(jobsError)
+  // Public copies have no sign-in, so they cannot let visitors start refreshes
+  const canRequest = !notSetUp && !readOnly
 
   const requestRefresh = async () => {
     setBusy(true)
@@ -55,12 +57,19 @@ export function LiveActivity({ region }: { region: string }) {
         </div>
         {!notSetUp && <div className="flex items-center gap-4">
           <LiveStatusBadge />
+          {canRequest && (
           <button type="button" onClick={requestRefresh} disabled={busy} className="btn-secondary">
             <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} aria-hidden />
             {busy ? 'Requesting…' : 'Request refresh'}
           </button>
+          )}
         </div>}
       </div>
+      {readOnly && (
+        <p className="mt-2 text-sm text-muted">
+          Refreshes can only be started on a copy with sign-in set up. This public copy shows the stored demo data.
+        </p>
+      )}
       {msg && <p className="mt-3 text-sm text-danger" role="alert">{msg}</p>}
 
       {notSetUp ? (
