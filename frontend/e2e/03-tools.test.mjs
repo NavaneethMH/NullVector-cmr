@@ -22,6 +22,8 @@ test('Trends: the real mine forecast shows how fresh it is and how it was tested
   await page.getByRole('heading', { name: /mapped mine near Ballari/ }).waitFor()
   await page.getByText(/Latest clear satellite pass/).first().waitFor()
   await page.getByRole('heading', { name: 'Benchmark' }).first().waitFor()
+  await page.getByRole('heading', { name: /methane around the mittaganahalli landfill/i }).waitFor()
+  await page.getByText(/not shown: on the unseen test year/i).first().waitFor()
   assert.doesNotMatch(await page.locator('main').innerText(), /NaN|undefined/)
   assert.deepEqual(problems, [])
 })

@@ -32,6 +32,8 @@ export interface Forecast {
   forecast: { month: string; value: number; low: number; high: number }[]
   benchmark: { test_window: string; validation: string; chosen: string; models: ModelScore[] }
   limitations: string[]
+  /** Set when the model failed its test and no forecast is shown */
+  forecast_withheld?: string | null
   map?: ForecastMap
 }
 

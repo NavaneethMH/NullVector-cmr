@@ -87,8 +87,12 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
       <div className="panel p-4">
         <div className="mb-2 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
           <span className="flex items-center gap-2"><span className="h-0.5 w-5" style={{ background: colour }} aria-hidden />Measured ({data.variable})</span>
-          <span className="flex items-center gap-2"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: THEME.ink }} aria-hidden />Forecast</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-ink/15" aria-hidden />Likely range (8 in 10 past errors fell inside)</span>
+          {next && (
+            <>
+              <span className="flex items-center gap-2"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: THEME.ink }} aria-hidden />Forecast</span>
+              <span className="flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-ink/15" aria-hidden />Likely range (8 in 10 past errors fell inside)</span>
+            </>
+          )}
         </div>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
@@ -132,21 +136,27 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="panel p-4 text-sm">
           <h3 className="font-bold">How good is this forecast?</h3>
-          <p className="mt-1 text-muted">
-            On the latest 12 months ({data.benchmark.test_window.split(' to ').map(fmtMonth).join(' to ')}), which it never saw, it was off by about{' '}
-            <span className="font-semibold text-ink">±{fmt(chosen.test_mae)}</span> on average. Simply repeating the same
-            month last year was off by ±{fmt(baseline.test_mae)}.
-          </p>
-          {best && best.name !== chosen.name && (
-            <p className="mt-2 text-muted">
-              On that test year, “{best.name.replace(' (baseline)', '')}” did better (±{fmt(best.test_mae)}). The forecast
-              keeps the model chosen before the test, so the test stays a fair check.
-            </p>
+          {next ? (
+            <>
+              <p className="mt-1 text-muted">
+                On the latest 12 months ({data.benchmark.test_window.split(' to ').map(fmtMonth).join(' to ')}), which it never saw, it was off by about{' '}
+                <span className="font-semibold text-ink">±{fmt(chosen.test_mae)}</span> on average. Simply repeating the same
+                month last year was off by ±{fmt(baseline.test_mae)}.
+              </p>
+              {best && best.name !== chosen.name && (
+                <p className="mt-2 text-muted">
+                  On that test year, “{best.name.replace(' (baseline)', '')}” did better (±{fmt(best.test_mae)}). The forecast
+                  keeps the model chosen before the test, so the test stays a fair check.
+                </p>
+              )}
+              <p className="mt-2 text-muted">
+                Next month ({fmtMonth(next.month)}): <span className="font-semibold text-ink">{fmt(next.value)}</span>, likely
+                between {fmt(next.low)} and {fmt(next.high)}.
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-muted">{data.forecast_withheld} The measured series is shown on its own.</p>
           )}
-          <p className="mt-2 text-muted">
-            Next month ({fmtMonth(next.month)}): <span className="font-semibold text-ink">{fmt(next.value)}</span>, likely
-            between {fmt(next.low)} and {fmt(next.high)}.
-          </p>
         </div>
         <div className="panel p-4 text-sm">
           <h3 className="font-bold">What this cannot tell you</h3>

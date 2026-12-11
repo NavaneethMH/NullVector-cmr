@@ -95,15 +95,21 @@ export function LiveSatellitePanel({
           <dt className="text-xs text-muted">Measured, {fmtMonth(latest.month)}</dt>
           <dd className="readout text-xl font-bold">{fmt(latest.value)}<span className="text-xs font-normal text-muted">{unit}</span></dd>
         </div>
-        <div>
-          <dt className="text-xs text-muted">Forecast, {fmtMonth(next.month)}</dt>
-          <dd className="readout text-xl font-bold">{fmt(next.value)}<span className="text-xs font-normal text-muted">{unit}</span></dd>
-        </div>
+        {next && (
+          <div>
+            <dt className="text-xs text-muted">Forecast, {fmtMonth(next.month)}</dt>
+            <dd className="readout text-xl font-bold">{fmt(next.value)}<span className="text-xs font-normal text-muted">{unit}</span></dd>
+          </div>
+        )}
       </dl>
-      <p className="text-xs text-muted">
-        Likely {fmt(next.low)} to {fmt(next.high)}. Tested on the latest 12 months it never saw: off by ±{fmt(chosen.test_mae)} on
-        average, against ±{fmt(baseline.test_mae)} for “same month last year”.
-      </p>
+      {next ? (
+        <p className="text-xs text-muted">
+          Likely {fmt(next.low)} to {fmt(next.high)}. Tested on the latest 12 months it never saw: off by ±{fmt(chosen.test_mae)} on
+          average, against ±{fmt(baseline.test_mae)} for “same month last year”.
+        </p>
+      ) : (
+        <p className="text-xs text-muted">{data.forecast_withheld}</p>
+      )}
       {excess && (
         <p className="text-xs text-muted">
           The landfill itself, latest clear reading ({fmtMonth(excess.month)}):{' '}

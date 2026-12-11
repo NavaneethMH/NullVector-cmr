@@ -1,0 +1,474 @@
+{
+ "site": "landfill-real",
+ "title": "Methane around the Mittaganahalli landfill",
+ "place": "Regional level: Sentinel-5P pixels 20-80 km from the Mittaganahalli-Bellahalli landfill, Bengaluru",
+ "variable": "Column-average methane (XCH4), regional median",
+ "unit": "ppb",
+ "source": "Sentinel-5P TROPOMI L2 CH4 (OFFL) via Microsoft Planetary Computer",
+ "licence": "Copernicus Sentinel data (free and open)",
+ "generated_at": "2026-12-11T23:47:17+00:00",
+ "latest_observation": "2026-12-01",
+ "data_age_days": 10,
+ "stale": false,
+ "evidence": {
+  "history": "OBSERVED",
+  "forecast": "MODELLED"
+ },
+ "history": [
+  {
+   "month": "2019-01",
+   "value": 1868.87,
+   "passes": 11,
+   "local_excess": 0.97
+  },
+  {
+   "month": "2019-02",
+   "value": 1868.86,
+   "passes": 17,
+   "local_excess": -4.67
+  },
+  {
+   "month": "2019-03",
+   "value": 1865.985,
+   "passes": 16,
+   "local_excess": 0.62
+  },
+  {
+   "month": "2019-04",
+   "value": 1864.79,
+   "passes": 9,
+   "local_excess": 5.85
+  },
+  {
+   "month": "2019-05",
+   "value": 1866.58,
+   "passes": 4,
+   "local_excess": null
+  },
+  {
+   "month": "2019-06",
+   "value": 1853.95,
+   "passes": 1,
+   "local_excess": null
+  },
+  {
+   "month": "2019-11",
+   "value": 1924.13,
+   "passes": 5,
+   "local_excess": -1.16
+  },
+  {
+   "month": "2019-12",
+   "value": 1892.82,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2020-01",
+   "value": 1877.73,
+   "passes": 9,
+   "local_excess": -3.5
+  },
+  {
+   "month": "2020-02",
+   "value": 1877.51,
+   "passes": 11,
+   "local_excess": 8.46
+  },
+  {
+   "month": "2020-03",
+   "value": 1879.775,
+   "passes": 16,
+   "local_excess": 3.06
+  },
+  {
+   "month": "2020-04",
+   "value": 1883.31,
+   "passes": 10,
+   "local_excess": 4.14
+  },
+  {
+   "month": "2020-05",
+   "value": 1876.5,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2020-10",
+   "value": 1971.21,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2020-11",
+   "value": 1907.175,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2020-12",
+   "value": 1914.585,
+   "passes": 10,
+   "local_excess": -3.2
+  },
+  {
+   "month": "2021-01",
+   "value": 1896.97,
+   "passes": 13,
+   "local_excess": -0.9
+  },
+  {
+   "month": "2021-02",
+   "value": 1899.655,
+   "passes": 20,
+   "local_excess": -3.79
+  },
+  {
+   "month": "2021-03",
+   "value": 1889.27,
+   "passes": 17,
+   "local_excess": -5.41
+  },
+  {
+   "month": "2021-04",
+   "value": 1899.005,
+   "passes": 8,
+   "local_excess": -0.92
+  },
+  {
+   "month": "2021-05",
+   "value": 1887.25,
+   "passes": 1,
+   "local_excess": null
+  },
+  {
+   "month": "2021-12",
+   "value": 1927.92,
+   "passes": 12,
+   "local_excess": 4.42
+  },
+  {
+   "month": "2022-01",
+   "value": 1908.9,
+   "passes": 7,
+   "local_excess": 1.97
+  },
+  {
+   "month": "2022-02",
+   "value": 1915.32,
+   "passes": 13,
+   "local_excess": 1.48
+  },
+  {
+   "month": "2022-03",
+   "value": 1919.47,
+   "passes": 12,
+   "local_excess": -0.3
+  },
+  {
+   "month": "2022-04",
+   "value": 1914.3,
+   "passes": 11,
+   "local_excess": 5.54
+  },
+  {
+   "month": "2022-05",
+   "value": 1907.59,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2022-06",
+   "value": 1911.48,
+   "passes": 1,
+   "local_excess": -14.03
+  },
+  {
+   "month": "2022-10",
+   "value": 1956.03,
+   "passes": 3,
+   "local_excess": 4.64
+  },
+  {
+   "month": "2022-11",
+   "value": 1950.695,
+   "passes": 6,
+   "local_excess": 6.78
+  },
+  {
+   "month": "2022-12",
+   "value": 1934.805,
+   "passes": 8,
+   "local_excess": 1.55
+  },
+  {
+   "month": "2023-01",
+   "value": 1931.01,
+   "passes": 20,
+   "local_excess": 3.34
+  },
+  {
+   "month": "2023-02",
+   "value": 1927.75,
+   "passes": 21,
+   "local_excess": -1.39
+  },
+  {
+   "month": "2023-03",
+   "value": 1924.38,
+   "passes": 13,
+   "local_excess": 2.0
+  },
+  {
+   "month": "2023-04",
+   "value": 1923.295,
+   "passes": 8,
+   "local_excess": null
+  },
+  {
+   "month": "2023-05",
+   "value": 1912.73,
+   "passes": 8,
+   "local_excess": 2.18
+  },
+  {
+   "month": "2023-06",
+   "value": 1895.83,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2023-10",
+   "value": 1963.05,
+   "passes": 6,
+   "local_excess": -1.4
+  },
+  {
+   "month": "2023-11",
+   "value": 1966.29,
+   "passes": 4,
+   "local_excess": null
+  },
+  {
+   "month": "2023-12",
+   "value": 1934.745,
+   "passes": 6,
+   "local_excess": 7.89
+  },
+  {
+   "month": "2024-01",
+   "value": 1936.085,
+   "passes": 16,
+   "local_excess": 6.65
+  },
+  {
+   "month": "2024-02",
+   "value": 1930.215,
+   "passes": 16,
+   "local_excess": -1.64
+  },
+  {
+   "month": "2024-03",
+   "value": 1937.34,
+   "passes": 17,
+   "local_excess": -2.54
+  },
+  {
+   "month": "2024-04",
+   "value": 1919.675,
+   "passes": 14,
+   "local_excess": -8.91
+  },
+  {
+   "month": "2024-05",
+   "value": 1909.37,
+   "passes": 2,
+   "local_excess": 1.06
+  },
+  {
+   "month": "2025-01",
+   "value": 1946.72,
+   "passes": 18,
+   "local_excess": -0.14
+  },
+  {
+   "month": "2025-02",
+   "value": 1943.18,
+   "passes": 19,
+   "local_excess": -2.54
+  },
+  {
+   "month": "2025-03",
+   "value": 1936.11,
+   "passes": 12,
+   "local_excess": 6.11
+  },
+  {
+   "month": "2025-04",
+   "value": 1941.87,
+   "passes": 6,
+   "local_excess": 1.67
+  },
+  {
+   "month": "2025-05",
+   "value": 1932.74,
+   "passes": 4,
+   "local_excess": null
+  },
+  {
+   "month": "2025-10",
+   "value": 1954.39,
+   "passes": 1,
+   "local_excess": -9.75
+  },
+  {
+   "month": "2025-11",
+   "value": 1977.84,
+   "passes": 6,
+   "local_excess": 16.09
+  },
+  {
+   "month": "2025-12",
+   "value": 1950.42,
+   "passes": 19,
+   "local_excess": 6.91
+  },
+  {
+   "month": "2026-01",
+   "value": 1952.555,
+   "passes": 16,
+   "local_excess": 5.11
+  },
+  {
+   "month": "2026-02",
+   "value": 1950.99,
+   "passes": 14,
+   "local_excess": 3.07
+  },
+  {
+   "month": "2026-03",
+   "value": 1947.825,
+   "passes": 14,
+   "local_excess": 10.93
+  },
+  {
+   "month": "2026-04",
+   "value": 1939.54,
+   "passes": 13,
+   "local_excess": 4.38
+  },
+  {
+   "month": "2026-05",
+   "value": 1931.555,
+   "passes": 6,
+   "local_excess": null
+  },
+  {
+   "month": "2026-06",
+   "value": 1927.715,
+   "passes": 2,
+   "local_excess": null
+  },
+  {
+   "month": "2026-07",
+   "value": 1925.87,
+   "passes": 1,
+   "local_excess": null
+  },
+  {
+   "month": "2026-09",
+   "value": 1940.79,
+   "passes": 1,
+   "local_excess": null
+  },
+  {
+   "month": "2026-10",
+   "value": 1973.935,
+   "passes": 4,
+   "local_excess": 0.09
+  },
+  {
+   "month": "2026-11",
+   "value": 1961.2,
+   "passes": 7,
+   "local_excess": 14.02
+  },
+  {
+   "month": "2026-12",
+   "value": 1945.24,
+   "passes": 1,
+   "local_excess": null
+  }
+ ],
+ "forecast": [],
+ "forecast_withheld": "Not shown: on the unseen test year the model was off by about 17.1, worse than simply repeating the same month last year (11.3).",
+ "benchmark": {
+  "test_window": "2026-01 to 2026-12",
+  "validation": "forecasts 1-6 months ahead from each of the 24 months before the test window",
+  "chosen": "Trend + seasonal regression",
+  "models": [
+   {
+    "name": "Same month last year (baseline)",
+    "validation_mae": 11.3944,
+    "test_mae": 11.3472,
+    "test_rmse": 14.6875,
+    "test_bias": 5.7172,
+    "test_months_scored": 9,
+    "test_skill_vs_last_year": 0.0
+   },
+   {
+    "name": "Average of last 3 months (baseline)",
+    "validation_mae": 19.1583,
+    "test_mae": 18.1126,
+    "test_rmse": 20.8859,
+    "test_bias": -15.682,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": -0.596
+   },
+   {
+    "name": "Average for that calendar month (baseline)",
+    "validation_mae": 32.9485,
+    "test_mae": 28.7213,
+    "test_rmse": 31.0572,
+    "test_bias": 28.7213,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": -1.531
+   },
+   {
+    "name": "Trend + seasonal regression",
+    "validation_mae": 10.3218,
+    "test_mae": 17.1347,
+    "test_rmse": 22.1003,
+    "test_bias": -17.1346,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": -0.51
+   },
+   {
+    "name": "Gradient boosting",
+    "validation_mae": 11.9116,
+    "test_mae": 12.4197,
+    "test_rmse": 15.8628,
+    "test_bias": -10.9348,
+    "test_months_scored": 11,
+    "test_skill_vs_last_year": -0.095
+   }
+  ]
+ },
+ "limitations": [
+  "This forecasts the regional methane level, not the landfill itself.",
+  "The landfill's own excess (pixels within 7 km minus the region) is shown as measured, but it is not forecast: clouds leave it with readings in only about half of all months.",
+  "One TROPOMI pixel is about 5.5 x 7 km, far larger than the landfill.",
+  "Clouds remove most monsoon days."
+ ],
+ "map": {
+  "point": [
+   13.1005,
+   77.6512
+  ],
+  "site_km": 7,
+  "ring_km": [
+   20,
+   80
+  ]
+ }
+}

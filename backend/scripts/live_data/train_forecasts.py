@@ -184,6 +184,18 @@ def interval_quantiles(build, months, values):
     return q
 
 
+def deployable(models, chosen_name):
+    """Show a forecast only if the chosen model beat 'same month last year' on the unseen test year."""
+    chosen = next(m for m in models if m["name"] == chosen_name)
+    base = next(m for m in models if m["name"] == BASELINE)
+    if chosen.get("test_mae") is None or base.get("test_mae") is None:
+        return False, "The model could not be scored on the test year."
+    if chosen["test_mae"] < base["test_mae"]:
+        return True, None
+    return False, (f"Not shown: on the unseen test year the model was off by about {chosen['test_mae']:.1f}, "
+                   f"worse than simply repeating the same month last year ({base['test_mae']:.1f}).")
+
+
 # ---------- run one series ----------
 def run(cfg):
     months, values, counts, last_date = load_monthly(LIVE / cfg["csv"], cfg["column"])
@@ -194,6 +206,7 @@ def run(cfg):
     start = int(months.max())
     future = [start + h for h in range(1, HORIZON + 1)]
     preds = f(future)
+    shown, withheld_reason = deployable(results, chosen["name"])
 
     extra = {}
     if cfg.get("extra_column"):
@@ -219,11 +232,13 @@ def run(cfg):
              **({"local_excess": extra.get(month_label(int(m)))} if extra else {})}
             for m, v, c in zip(months, values, counts)
         ],
+        # Withheld entirely when the model failed its test: a bad forecast is worse than none
         "forecast": [
             {"month": month_label(t), "value": round(float(p), 4),
              "low": round(float(p + q[h][0]), 4), "high": round(float(p + q[h][1]), 4)}
             for h, (t, p) in enumerate(zip(future, preds), 1)
-        ],
+        ] if shown else [],
+        "forecast_withheld": None if shown else withheld_reason,
         "benchmark": {
             "test_window": f"{test_from} to {test_to}",
             "validation": f"forecasts 1-{HORIZON} months ahead from each of the {VAL_MONTHS} months before the test window",

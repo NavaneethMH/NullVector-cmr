@@ -95,6 +95,8 @@ test('MethaneMap: play through the days, then jump to a flagged day', async () =
   const chip = page.locator('aside').getByRole('button', { name: /\d{4}/ }).first()
   await chip.click()
   await page.getByText('Flagged', { exact: true }).first().waitFor()
+  // The live methane panel: real data, and the forecast withheld with its reason
+  await page.getByLabel('Live satellite data').getByText(/not shown: on the unseen test year/i).waitFor()
   assert.deepEqual(problems, [])
 })
 
