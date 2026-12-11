@@ -1,6 +1,6 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 4.4 + Supabase Auth Integration (completed)
+- **Current phase**: Phase 4.4 + Supabase Auth + Saved Scenarios Integration (completed)
 - **Next permitted phase**: Production Pilot / External Integration (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit

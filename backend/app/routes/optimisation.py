@@ -1,7 +1,8 @@
 from typing import Any, Dict, List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from app.analysis.optimiser import allocate_interventions
+from app.auth.supabase_auth import verify_supabase_token
 from app.data_access import load_interventions
 
 router = APIRouter(prefix="/api/optimisation", tags=["optimisation"])
@@ -54,12 +55,12 @@ def post_allocate(req: AllocateRequest):
 
 
 @router.get("/scenarios")
-def list_scenarios():
-    return {"scenarios": _SAVED_SCENARIOS}
+def list_scenarios(user: dict = Depends(verify_supabase_token)):
+    return {"scenarios": [s for s in _SAVED_SCENARIOS if s.get("owner_sub") == user.get("sub")]}
 
 
 @router.post("/scenarios")
-def save_scenario(req: ScenarioCreateRequest):
+def save_scenario(req: ScenarioCreateRequest, user: dict = Depends(verify_supabase_token)):
     items = load_interventions()
     try:
         result = allocate_interventions(items, budget=req.budget, weights=req.weights)
@@ -68,6 +69,7 @@ def save_scenario(req: ScenarioCreateRequest):
 
     entry = {
         "id": f"SCN-{len(_SAVED_SCENARIOS) + 1:03d}",
+        "owner_sub": user.get("sub"),
         "name": req.name.strip(),
         "budget": req.budget,
         "total_cost": result["total_cost"],

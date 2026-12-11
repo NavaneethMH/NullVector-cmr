@@ -19,12 +19,66 @@ interface AllocateResponse {
   evidence: Evidence
 }
 
+interface SavedScenario {
+  id: string
+  name: string
+  budget: number
+  total_cost: number
+  utilisation_pct: number
+  selected_count: number
+  total_score: number
+}
+
 export function Optimise() {
   const { mode } = useMode()
   const [budget, setBudget] = useState<number>(2500000)
   const [weights, setWeights] = useState({ urgency: 3, impact: 3, confidence: 2, feasibility: 2 })
   const [result, setResult] = useState<AllocateResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const [scenarios, setScenarios] = useState<SavedScenario[]>([])
+  const [scenariosLoading, setScenariosLoading] = useState<boolean>(true)
+  const [scenariosError, setScenariosError] = useState<string | null>(null)
+  const [scenarioName, setScenarioName] = useState<string>('')
+  const [saving, setSaving] = useState<boolean>(false)
+  const [saveMsg, setSaveMsg] = useState<string | null>(null)
+  const [inspected, setInspected] = useState<SavedScenario | null>(null)
+
+  const loadScenarios = () => {
+    setScenariosLoading(true)
+    setScenariosError(null)
+    apiFetch<{ scenarios: SavedScenario[] }>('/api/optimisation/scenarios')
+      .then((res) => setScenarios(res.scenarios))
+      .catch((e) => setScenariosError(e.message))
+      .finally(() => setScenariosLoading(false))
+  }
+
+  useEffect(() => {
+    loadScenarios()
+  }, [])
+
+  const handleSaveScenario = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!scenarioName.trim()) {
+      setSaveMsg('Please enter a scenario name.')
+      return
+    }
+    setSaving(true)
+    setSaveMsg(null)
+    try {
+      const saved = await apiFetch<SavedScenario>('/api/optimisation/scenarios', {
+        method: 'POST',
+        body: JSON.stringify({ name: scenarioName.trim(), budget, weights }),
+      })
+      setScenarios((prev) => [...prev, saved])
+      setScenarioName('')
+      setSaveMsg(`Saved "${saved.name}".`)
+    } catch (err) {
+      setSaveMsg(err instanceof Error ? err.message : 'Failed to save scenario.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const runAllocate = (b: number, w: typeof weights) => {
     setError(null)
@@ -170,6 +224,74 @@ export function Optimise() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Saved Scenarios Section */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Saved Scenarios</h2>
+            <p className="text-xs text-slate-600">Save the active budget and priority weights for comparison without altering the current run.</p>
+          </div>
+          <form onSubmit={handleSaveScenario} className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              placeholder="Scenario name (e.g. 25L Balanced)"
+              value={scenarioName}
+              onChange={(e) => setScenarioName(e.target.value)}
+              className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+            />
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Scenario'}
+            </button>
+          </form>
+        </div>
+        {saveMsg && <p className="text-xs text-teal-800">{saveMsg}</p>}
+
+        {scenariosLoading ? (
+          <p className="text-xs text-slate-500">Loading saved scenarios...</p>
+        ) : scenariosError ? (
+          <p className="text-xs text-red-700">{scenariosError}</p>
+        ) : scenarios.length === 0 ? (
+          <p className="text-xs text-slate-500">No saved scenarios yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {scenarios.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => setInspected(sc)}
+                className={`text-left p-3.5 rounded-lg border transition-colors ${
+                  inspected?.id === sc.id ? 'border-teal-700 bg-teal-50/40' : 'border-slate-200 hover:border-teal-600'
+                }`}
+              >
+                <div className="font-semibold text-sm text-slate-900">{sc.name}</div>
+                <div className="text-xs text-slate-600 mt-1 tabular-nums">
+                  Budget: ₹{sc.budget.toLocaleString('en-IN')} · Used: {sc.utilisation_pct}%
+                </div>
+                <div className="text-xs text-slate-500 tabular-nums">
+                  {sc.selected_count} selected · Score: {sc.total_score}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {inspected && (
+          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div className="flex justify-between">
+              <span className="font-bold text-slate-900">Inspected Scenario: {inspected.name}</span>
+              <button type="button" onClick={() => setInspected(null)} className="text-slate-500 hover:text-slate-800">Close</button>
+            </div>
+            <div className="text-slate-700 tabular-nums">
+              Budget: ₹{inspected.budget.toLocaleString('en-IN')} · Allocated: ₹{inspected.total_cost.toLocaleString('en-IN')} ({inspected.utilisation_pct}%) · Selected: {inspected.selected_count} · Total Score: {inspected.total_score}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
