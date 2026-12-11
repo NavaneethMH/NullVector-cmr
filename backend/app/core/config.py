@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production-min-32-chars"
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
+    # When set, all mutating requests (non-GET) must send X-API-Key.
+    # Empty in demo mode so the local demo stays frictionless.
+    api_key: str = ""
 
     # CORS
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"

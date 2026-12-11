@@ -70,6 +70,16 @@
   input[type="range"]::-webkit-slider-thumb {
     @apply h-4 w-4 appearance-none rounded-full border-2 border-background bg-primary shadow-glow;
   }
+
+  /* Real effect for the Settings "Reduce motion" preference */
+  html.motion-reduce *,
+  html.motion-reduce *::before,
+  html.motion-reduce *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer components {

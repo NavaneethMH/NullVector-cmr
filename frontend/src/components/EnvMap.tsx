@@ -102,7 +102,7 @@ export function EnvMap({
           <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-orange-400" /> MethaneMap</span>
           <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-cyan-400" /> AquaTrace</span>
           <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-emerald-400" /> MineRegen</span>
-          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full border-2 border-rose-400" /> High risk ring</span>
+          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full border-2 border-rose-400" /> Ring = risk level</span>
         </div>
       )}
     </div>

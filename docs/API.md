@@ -30,6 +30,15 @@ Interactive docs: `http://127.0.0.1:8000/docs` (Swagger) and `/redoc`.
 | GET | `/command-center/hotspot-clusters?eps_km=&min_samples=` | DBSCAN spatial clusters of elevated-risk sites |
 | GET | `/command-center/priority-ranking?limit=` | Explainable cross-module priority score per site |
 
+## Models
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/models/cards` | Model cards for all three modules: metrics, provenance, confidence basis, limitations |
+| GET | `/models/registry` | Persisted model registry (version, metrics, dataset source, simulated flag) |
+| GET | `/command-center/hotspot-clusters?eps_km=&min_samples=` | DBSCAN spatial clusters of elevated-risk sites |
+| GET | `/command-center/priority-ranking?limit=` | Explainable cross-module priority score per site |
+
 ## MethaneMap
 
 | Method | Path | Description |

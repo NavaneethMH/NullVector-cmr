@@ -1,0 +1,2592 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TerraSentinel",
+    "description": "AI-powered environmental intelligence platform for landfill methane, groundwater security, and mine land restoration.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Health Api V1 Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness",
+        "operationId": "liveness_api_v1_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Liveness Api V1 Health Live Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sites": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "List Sites",
+        "operationId": "list_sites_api_v1_sites_get",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(methane|aqua|mine)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Module"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteRead"
+                  },
+                  "title": "Response List Sites Api V1 Sites Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Create Site",
+        "operationId": "create_site_api_v1_sites_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sites/regions": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "List Regions",
+        "operationId": "list_regions_api_v1_sites_regions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response List Regions Api V1 Sites Regions Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Get Site",
+        "operationId": "get_site_api_v1_sites__site_id__get",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Update Site",
+        "operationId": "update_site_api_v1_sites__site_id__patch",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Delete Site",
+        "operationId": "delete_site_api_v1_sites__site_id__delete",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/command-center/overview": {
+      "get": {
+        "tags": [
+          "command-center"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_command_center_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Overview Api V1 Command Center Overview Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/command-center/priority-ranking": {
+      "get": {
+        "tags": [
+          "command-center"
+        ],
+        "summary": "Priority Ranking",
+        "description": "Explainable cross-module priority score per site.\n\nFactors: severity (normalised risk), urgency (risk trend), impact\n(risk), exposure (0.5 placeholder - population exposure data is not\nintegrated), confidence (evidence confidence), feasibility (average of\nproposed interventions, else a neutral default).",
+        "operationId": "priority_ranking_api_v1_command_center_priority_ranking_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "title": "Response Priority Ranking Api V1 Command Center Priority Ranking Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/command-center/hotspot-clusters": {
+      "get": {
+        "tags": [
+          "command-center"
+        ],
+        "summary": "Hotspot Clusters",
+        "description": "DBSCAN clusters of elevated-risk sites across all modules.",
+        "operationId": "hotspot_clusters_api_v1_command_center_hotspot_clusters_get",
+        "parameters": [
+          {
+            "name": "eps_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 500.0,
+              "exclusiveMinimum": 1.0,
+              "default": 60.0,
+              "title": "Eps Km"
+            }
+          },
+          {
+            "name": "min_samples",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 2,
+              "default": 2,
+              "title": "Min Samples"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Hotspot Clusters Api V1 Command Center Hotspot Clusters Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/command-center/hotspots": {
+      "get": {
+        "tags": [
+          "command-center"
+        ],
+        "summary": "Hotspots",
+        "operationId": "hotspots_api_v1_command_center_hotspots_get",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(methane|aqua|mine)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Module"
+            }
+          },
+          {
+            "name": "min_score",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "default": 60.0,
+              "title": "Min Score"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Hotspot"
+                  },
+                  "title": "Response Hotspots Api V1 Command Center Hotspots Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/methane/landfills": {
+      "get": {
+        "tags": [
+          "methane"
+        ],
+        "summary": "List Landfills",
+        "operationId": "list_landfills_api_v1_methane_landfills_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Landfills Api V1 Methane Landfills Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/methane/model-metrics": {
+      "get": {
+        "tags": [
+          "methane"
+        ],
+        "summary": "Model Metrics",
+        "operationId": "model_metrics_api_v1_methane_model_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Model Metrics Api V1 Methane Model Metrics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/methane/predict": {
+      "post": {
+        "tags": [
+          "methane"
+        ],
+        "summary": "Predict",
+        "operationId": "predict_api_v1_methane_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MethaneFeatures"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Predict Api V1 Methane Predict Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/methane/sites/{site_id}": {
+      "get": {
+        "tags": [
+          "methane"
+        ],
+        "summary": "Site Detail",
+        "operationId": "site_detail_api_v1_methane_sites__site_id__get",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Site Detail Api V1 Methane Sites  Site Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/methane/sites/{site_id}/analyze": {
+      "post": {
+        "tags": [
+          "methane"
+        ],
+        "summary": "Analyze",
+        "description": "Run the methane model using stored observations and site characteristics.\n\nEvery model input is reported with its provenance: values read from the\ndatabase are marked ``stored``; defaults are explicitly marked\n``assumed_default`` so nothing is silently invented.",
+        "operationId": "analyze_api_v1_methane_sites__site_id__analyze_post",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Analyze Api V1 Methane Sites  Site Id  Analyze Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aqua/wells": {
+      "get": {
+        "tags": [
+          "aqua"
+        ],
+        "summary": "List Wells",
+        "operationId": "list_wells_api_v1_aqua_wells_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Wells Api V1 Aqua Wells Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aqua/model-metrics": {
+      "get": {
+        "tags": [
+          "aqua"
+        ],
+        "summary": "Model Metrics",
+        "operationId": "model_metrics_api_v1_aqua_model_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Model Metrics Api V1 Aqua Model Metrics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aqua/predict": {
+      "post": {
+        "tags": [
+          "aqua"
+        ],
+        "summary": "Predict",
+        "operationId": "predict_api_v1_aqua_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AquaFeatures"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Predict Api V1 Aqua Predict Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aqua/sites/{site_id}": {
+      "get": {
+        "tags": [
+          "aqua"
+        ],
+        "summary": "Site Detail",
+        "operationId": "site_detail_api_v1_aqua_sites__site_id__get",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Site Detail Api V1 Aqua Sites  Site Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aqua/sites/{site_id}/analyze": {
+      "post": {
+        "tags": [
+          "aqua"
+        ],
+        "summary": "Analyze",
+        "operationId": "analyze_api_v1_aqua_sites__site_id__analyze_post",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Analyze Api V1 Aqua Sites  Site Id  Analyze Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aqua/interpolation": {
+      "get": {
+        "tags": [
+          "aqua"
+        ],
+        "summary": "Interpolation",
+        "description": "Interpolated groundwater risk surface from latest assessments.",
+        "operationId": "interpolation_api_v1_aqua_interpolation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Interpolation Api V1 Aqua Interpolation Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mine/mines": {
+      "get": {
+        "tags": [
+          "mine"
+        ],
+        "summary": "List Mines",
+        "operationId": "list_mines_api_v1_mine_mines_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Mines Api V1 Mine Mines Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mine/model-metrics": {
+      "get": {
+        "tags": [
+          "mine"
+        ],
+        "summary": "Model Metrics",
+        "operationId": "model_metrics_api_v1_mine_model_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Model Metrics Api V1 Mine Model Metrics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mine/classify": {
+      "post": {
+        "tags": [
+          "mine"
+        ],
+        "summary": "Classify",
+        "operationId": "classify_api_v1_mine_classify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandcoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Classify Api V1 Mine Classify Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mine/assess": {
+      "post": {
+        "tags": [
+          "mine"
+        ],
+        "summary": "Assess",
+        "operationId": "assess_api_v1_mine_assess_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MineFeatures"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Assess Api V1 Mine Assess Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mine/sites/{site_id}": {
+      "get": {
+        "tags": [
+          "mine"
+        ],
+        "summary": "Site Detail",
+        "operationId": "site_detail_api_v1_mine_sites__site_id__get",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Site Detail Api V1 Mine Sites  Site Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mine/sites/{site_id}/analyze": {
+      "post": {
+        "tags": [
+          "mine"
+        ],
+        "summary": "Analyze",
+        "operationId": "analyze_api_v1_mine_sites__site_id__analyze_post",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Analyze Api V1 Mine Sites  Site Id  Analyze Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/cards": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Model Cards",
+        "operationId": "model_cards_api_v1_models_cards_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Model Cards Api V1 Models Cards Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/registry": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Model Registry",
+        "operationId": "model_registry_api_v1_models_registry_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Model Registry Api V1 Models Registry Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sentinel-ai/query": {
+      "post": {
+        "tags": [
+          "sentinel-ai"
+        ],
+        "summary": "Query",
+        "operationId": "query_api_v1_sentinel_ai_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIQueryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sentinel-ai/tools": {
+      "get": {
+        "tags": [
+          "sentinel-ai"
+        ],
+        "summary": "Tools",
+        "operationId": "tools_api_v1_sentinel_ai_tools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Tools Api V1 Sentinel Ai Tools Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optimizer/run": {
+      "post": {
+        "tags": [
+          "optimizer"
+        ],
+        "summary": "Run",
+        "operationId": "run_api_v1_optimizer_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptimizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptimizeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optimizer/what-if": {
+      "post": {
+        "tags": [
+          "optimizer"
+        ],
+        "summary": "What If",
+        "operationId": "what_if_api_v1_optimizer_what_if_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response What If Api V1 Optimizer What If Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optimizer/curve": {
+      "get": {
+        "tags": [
+          "optimizer"
+        ],
+        "summary": "Budget Curve",
+        "description": "Expected benefit as a function of budget (does not persist runs).",
+        "operationId": "budget_curve_api_v1_optimizer_curve_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Budget Curve Api V1 Optimizer Curve Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optimizer/runs": {
+      "get": {
+        "tags": [
+          "optimizer"
+        ],
+        "summary": "Runs",
+        "operationId": "runs_api_v1_optimizer_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Runs Api V1 Optimizer Runs Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/generate": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Generate",
+        "operationId": "generate_api_v1_reports_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Generate Api V1 Reports Generate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "List Reports",
+        "operationId": "list_reports_api_v1_reports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Reports Api V1 Reports Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}/download": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download",
+        "operationId": "download_api_v1_reports__report_id__download_get",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources": {
+      "get": {
+        "tags": [
+          "data-sources"
+        ],
+        "summary": "List Sources",
+        "operationId": "list_sources_api_v1_data_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Sources Api V1 Data Sources Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources/datasets": {
+      "get": {
+        "tags": [
+          "data-sources"
+        ],
+        "summary": "List Datasets",
+        "operationId": "list_datasets_api_v1_data_sources_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Datasets Api V1 Data Sources Datasets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "root"
+        ],
+        "summary": "Root",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Root  Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AIEvidence": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "AIEvidence"
+      },
+      "AIQueryRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 2,
+            "title": "Query"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(methane|aqua|mine)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "AIQueryRequest"
+      },
+      "AIQueryResponse": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "intent": {
+            "type": "string",
+            "title": "Intent"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/AIToolCall"
+            },
+            "type": "array",
+            "title": "Tool Calls",
+            "default": []
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/AIEvidence"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "recommendations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommendations",
+            "default": []
+          },
+          "sites": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sites",
+            "default": []
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations",
+            "default": []
+          },
+          "llm_used": {
+            "type": "boolean",
+            "title": "Llm Used",
+            "default": false
+          },
+          "fallback_engine": {
+            "type": "string",
+            "title": "Fallback Engine",
+            "default": "local_structured_query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "intent"
+        ],
+        "title": "AIQueryResponse"
+      },
+      "AIToolCall": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "args": {
+            "type": "object",
+            "title": "Args",
+            "default": {}
+          },
+          "result_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool"
+        ],
+        "title": "AIToolCall"
+      },
+      "AquaFeatures": {
+        "properties": {
+          "site_id": {
+            "type": "integer",
+            "title": "Site Id"
+          },
+          "ph": {
+            "type": "number",
+            "title": "Ph",
+            "default": 7.0
+          },
+          "tds": {
+            "type": "number",
+            "title": "Tds",
+            "default": 500.0
+          },
+          "conductivity": {
+            "type": "number",
+            "title": "Conductivity",
+            "default": 700.0
+          },
+          "nitrate": {
+            "type": "number",
+            "title": "Nitrate",
+            "default": 10.0
+          },
+          "fluoride": {
+            "type": "number",
+            "title": "Fluoride",
+            "default": 0.5
+          },
+          "arsenic": {
+            "type": "number",
+            "title": "Arsenic",
+            "default": 0.005
+          },
+          "iron": {
+            "type": "number",
+            "title": "Iron",
+            "default": 0.2
+          },
+          "chloride": {
+            "type": "number",
+            "title": "Chloride",
+            "default": 50.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "site_id"
+        ],
+        "title": "AquaFeatures"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Hotspot": {
+        "properties": {
+          "site_id": {
+            "type": "integer",
+            "title": "Site Id"
+          },
+          "site_name": {
+            "type": "string",
+            "title": "Site Name"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "site_id",
+          "site_name",
+          "module",
+          "risk_level",
+          "score",
+          "reason"
+        ],
+        "title": "Hotspot"
+      },
+      "LandcoverRequest": {
+        "properties": {
+          "nir": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Nir"
+          },
+          "red": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Red"
+          },
+          "green": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Green",
+            "default": 0.1
+          },
+          "bare_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Bare Fraction",
+            "default": 0.4
+          },
+          "disturbance_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Disturbance Fraction",
+            "default": 0.3
+          }
+        },
+        "type": "object",
+        "required": [
+          "nir",
+          "red"
+        ],
+        "title": "LandcoverRequest"
+      },
+      "MethaneFeatures": {
+        "properties": {
+          "site_id": {
+            "type": "integer",
+            "title": "Site Id"
+          },
+          "methane_ppb": {
+            "type": "number",
+            "title": "Methane Ppb",
+            "default": 0.0
+          },
+          "wind_speed": {
+            "type": "number",
+            "title": "Wind Speed",
+            "default": 2.0
+          },
+          "temperature_c": {
+            "type": "number",
+            "title": "Temperature C",
+            "default": 30.0
+          },
+          "dump_area_ha": {
+            "type": "number",
+            "title": "Dump Area Ha",
+            "default": 10.0
+          },
+          "has_gas_collection": {
+            "type": "boolean",
+            "title": "Has Gas Collection",
+            "default": false
+          },
+          "cover_quality": {
+            "type": "number",
+            "title": "Cover Quality",
+            "default": 0.5
+          },
+          "years_operational": {
+            "type": "number",
+            "title": "Years Operational",
+            "default": 10.0
+          },
+          "waste_volume_tons": {
+            "type": "number",
+            "title": "Waste Volume Tons",
+            "default": 100000.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "site_id"
+        ],
+        "title": "MethaneFeatures",
+        "description": "Inputs for methane hotspot risk estimation (all optional with defaults)."
+      },
+      "MineFeatures": {
+        "properties": {
+          "site_id": {
+            "type": "integer",
+            "title": "Site Id"
+          },
+          "ndvi_current": {
+            "type": "number",
+            "title": "Ndvi Current",
+            "default": 0.3
+          },
+          "ndvi_prior": {
+            "type": "number",
+            "title": "Ndvi Prior",
+            "default": 0.4
+          },
+          "bare_soil_fraction": {
+            "type": "number",
+            "title": "Bare Soil Fraction",
+            "default": 0.5
+          },
+          "water_fraction": {
+            "type": "number",
+            "title": "Water Fraction",
+            "default": 0.05
+          },
+          "mining_disturbance_fraction": {
+            "type": "number",
+            "title": "Mining Disturbance Fraction",
+            "default": 0.3
+          },
+          "slope_deg": {
+            "type": "number",
+            "title": "Slope Deg",
+            "default": 10.0
+          },
+          "rainfall_mm": {
+            "type": "number",
+            "title": "Rainfall Mm",
+            "default": 800.0
+          },
+          "years_since_closure": {
+            "type": "number",
+            "title": "Years Since Closure",
+            "default": 3.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "site_id"
+        ],
+        "title": "MineFeatures"
+      },
+      "OptimizeRequest": {
+        "properties": {
+          "budget": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Budget",
+            "description": "Available intervention budget"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(methane|aqua|mine)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "min_feasibility": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Feasibility",
+            "default": 0.0
+          },
+          "max_items": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Items"
+          },
+          "include_completed": {
+            "type": "boolean",
+            "title": "Include Completed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget"
+        ],
+        "title": "OptimizeRequest"
+      },
+      "OptimizeResponse": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "budget": {
+            "type": "number",
+            "title": "Budget"
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost"
+          },
+          "remaining_budget": {
+            "type": "number",
+            "title": "Remaining Budget"
+          },
+          "expected_benefit_score": {
+            "type": "number",
+            "title": "Expected Benefit Score"
+          },
+          "selected": {
+            "items": {
+              "$ref": "#/components/schemas/SelectedIntervention"
+            },
+            "type": "array",
+            "title": "Selected"
+          },
+          "unselected": {
+            "items": {
+              "$ref": "#/components/schemas/SelectedIntervention"
+            },
+            "type": "array",
+            "title": "Unselected"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "solver_status": {
+            "type": "string",
+            "title": "Solver Status"
+          },
+          "is_estimate": {
+            "type": "boolean",
+            "title": "Is Estimate",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget",
+          "total_cost",
+          "remaining_budget",
+          "expected_benefit_score",
+          "selected",
+          "unselected",
+          "explanation",
+          "solver_status"
+        ],
+        "title": "OptimizeResponse"
+      },
+      "ReportRequest": {
+        "properties": {
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "format": {
+            "type": "string",
+            "pattern": "^(html|csv|pdf)$",
+            "title": "Format",
+            "default": "html"
+          }
+        },
+        "type": "object",
+        "title": "ReportRequest"
+      },
+      "SelectedIntervention": {
+        "properties": {
+          "intervention_id": {
+            "type": "integer",
+            "title": "Intervention Id"
+          },
+          "site_id": {
+            "type": "integer",
+            "title": "Site Id"
+          },
+          "site_name": {
+            "type": "string",
+            "title": "Site Name"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "intervention_type": {
+            "type": "string",
+            "title": "Intervention Type"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "benefit_score": {
+            "type": "number",
+            "title": "Benefit Score"
+          },
+          "feasibility": {
+            "type": "number",
+            "title": "Feasibility"
+          },
+          "urgency": {
+            "type": "number",
+            "title": "Urgency"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "selection_reason": {
+            "type": "string",
+            "title": "Selection Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "intervention_id",
+          "site_id",
+          "site_name",
+          "module",
+          "intervention_type",
+          "cost",
+          "benefit_score",
+          "feasibility",
+          "urgency"
+        ],
+        "title": "SelectedIntervention"
+      },
+      "SiteCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^(methane|aqua|mine)$",
+            "title": "Module"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "module"
+        ],
+        "title": "SiteCreate"
+      },
+      "SiteRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^(methane|aqua|mine)$",
+            "title": "Module"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "module",
+          "id"
+        ],
+        "title": "SiteRead"
+      },
+      "SiteUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "title": "SiteUpdate"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WhatIfRequest": {
+        "properties": {
+          "budget": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Budget"
+          },
+          "methane_weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Methane Weight",
+            "default": 1.0
+          },
+          "aqua_weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Aqua Weight",
+            "default": 1.0
+          },
+          "mine_weight": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mine Weight",
+            "default": 1.0
+          },
+          "intervention_efficiency_delta": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": -0.5,
+            "title": "Intervention Efficiency Delta",
+            "description": "Simulated % change in benefit per intervention",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget"
+        ],
+        "title": "WhatIfRequest"
+      }
+    }
+  }
+}

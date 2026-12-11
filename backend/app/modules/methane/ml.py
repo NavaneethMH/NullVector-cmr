@@ -266,14 +266,9 @@ def predict(features: Dict[str, float], provided: Optional[List[str]] = None) ->
     raw = float(np.clip(model.predict(row)[0], 0.0, 1.0))
     score = round(raw * 100, 2)
 
-    if score >= 75:
-        level = "critical"
-    elif score >= 55:
-        level = "high"
-    elif score >= 30:
-        level = "medium"
-    else:
-        level = "low"
+    from app.modules.intelligence.scoring import risk_level_from_score
+
+    level = risk_level_from_score(score)
 
     shap_values = _tree_shap(model, row)
     factors: List[Dict[str, object]] = []

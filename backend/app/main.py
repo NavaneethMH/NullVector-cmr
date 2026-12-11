@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.middleware import ApiKeyMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
@@ -40,6 +41,10 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # Order matters: outermost added last. Tracing wraps everything.
+    app.add_middleware(ApiKeyMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestContextMiddleware)
 
     app.include_router(api_router, prefix=settings.api_v1_str)
 

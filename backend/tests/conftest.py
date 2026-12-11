@@ -22,14 +22,23 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 try:  # pragma: no cover - environment dependent
     import psycopg2
+    from sqlalchemy.engine import make_url
 
-    _conn = psycopg2.connect(host="localhost", user="postgres", dbname="postgres")
-    _conn.autocommit = True
-    with _conn.cursor() as cur:
-        cur.execute("SELECT 1 FROM pg_database WHERE datname = 'terrasentinel_test'")
+    _url = make_url(TEST_DATABASE_URL)
+    _dbname = _url.database or "terrasentinel_test"
+    _admin = psycopg2.connect(
+        host=_url.host or "localhost",
+        port=_url.port or 5432,
+        user=_url.username or "postgres",
+        password=_url.password or "",
+        dbname="postgres",
+    )
+    _admin.autocommit = True
+    with _admin.cursor() as cur:
+        cur.execute("SELECT 1 FROM pg_database WHERE datname = %s", (_dbname,))
         if not cur.fetchone():
-            cur.execute("CREATE DATABASE terrasentinel_test")
-    _conn.close()
+            cur.execute(f'CREATE DATABASE "{_dbname}"')
+    _admin.close()
     POSTGRES_AVAILABLE = True
 except Exception:  # pragma: no cover
     POSTGRES_AVAILABLE = False

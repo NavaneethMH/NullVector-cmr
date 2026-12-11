@@ -189,7 +189,7 @@ export function AppShell() {
             </span>
             <span className="flex items-center gap-1.5 rounded-md border border-emerald-500/20 bg-emerald-500/[0.06] px-2 py-1">
               <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-emerald-400" />
-              Live demo
+              Demo mode
             </span>
           </div>
         </header>

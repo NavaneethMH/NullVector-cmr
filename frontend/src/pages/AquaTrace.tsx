@@ -280,7 +280,8 @@ export default function AquaTrace() {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-4 rounded-lg border border-white/[0.06] bg-white/[0.02] p-4">
-              <ScoreRing score={analysis ? Number(analysis.risk_score) : selected?.risk_score || 0} />
+              <ScoreRing score={analysis ? Number(analysis.risk_score) : selected?.risk_score || 0}
+                level={analysis ? String(analysis.risk_level) : selected?.risk_level} />
               <div className="flex-1 space-y-1.5">
                 <div className="flex items-center gap-2">
                   <RiskBadge level={analysis ? String(analysis.risk_level) : selected?.risk_level} />

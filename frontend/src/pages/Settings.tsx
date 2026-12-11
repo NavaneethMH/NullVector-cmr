@@ -119,10 +119,14 @@ export default function Settings() {
             <div className="flex items-center justify-between text-[11px]"><span className="text-muted-foreground">Backend</span><span className="font-mono">FastAPI · SQLAlchemy</span></div>
             <div className="flex items-center justify-between text-[11px]"><span className="text-muted-foreground">Spatial</span><span className="font-mono">PostgreSQL · PostGIS</span></div>
             <div className="flex items-center justify-between text-[11px]"><span className="text-muted-foreground">Optimisation</span><span className="font-mono">Google OR-Tools</span></div>
-            <a className="flex items-center justify-between pt-1 text-[11px] text-emerald-300 hover:underline" href="https://github.com" target="_blank" rel="noreferrer">
-              <span className="flex items-center gap-1"><Github className="h-3 w-3" /> Repository</span>
-              <span>→</span>
-            </a>
+            <div className="flex items-center justify-between pt-1 text-[11px]">
+              <span className="text-muted-foreground">Deployment</span>
+              <span className="font-mono text-emerald-300">local-first · Render/Vercel ready</span>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-muted-foreground">Source</span>
+              <span className="font-mono text-muted-foreground">git workspace (offline)</span>
+            </div>
           </CardContent>
         </Card>
       </div>

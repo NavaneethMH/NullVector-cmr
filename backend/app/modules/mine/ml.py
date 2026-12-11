@@ -311,15 +311,9 @@ def assess(
         "basis": "Range under ±10% perturbation of each scoring weight (renormalised). Weight choice is a judgement, not a measurement.",
     }
 
-    if score >= 70:
-        level = "critical"
-    elif score >= 50:
-        level = "high"
-    elif score >= 30:
-        level = "medium"
-    else:
-        level = "low"
+    from app.modules.intelligence.scoring import risk_level_from_score
 
+    level = risk_level_from_score(score)
     if ndvi_delta is None:
         trend = "unknown"
     elif ndvi_delta > 0.05:

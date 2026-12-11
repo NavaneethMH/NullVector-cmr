@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { cn, riskColor } from "@/lib/utils";
 
 export function MetricCard({
   label,
@@ -58,11 +58,20 @@ export function ConfidenceBar({ value, label = "Confidence" }: { value?: number 
   );
 }
 
-export function ScoreRing({ score, size = 96 }: { score: number; size?: number }) {
+export function ScoreRing({ score, size = 96, level }: { score: number; size?: number; level?: string | null }) {
   const radius = (size - 10) / 2;
   const circumference = 2 * Math.PI * radius;
   const pct = Math.min(100, Math.max(0, score)) / 100;
-  const color = score >= 80 ? "#f43f5e" : score >= 60 ? "#fb923c" : score >= 35 ? "#facc15" : "#34d399";
+  // Prefer the backend risk level so the ring never contradicts the badge.
+  const color = level
+    ? riskColor(level)
+    : score >= 75
+      ? "#f43f5e"
+      : score >= 55
+        ? "#fb923c"
+        : score >= 30
+          ? "#facc15"
+          : "#34d399";
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">

@@ -10,11 +10,14 @@ from app.modules.intelligence.scoring import (
 
 
 def test_risk_level_thresholds():
+    # Unified bands shared by all modules: >=75 critical, >=55 high, >=30 medium
     assert risk_level_from_score(0) == "low"
-    assert risk_level_from_score(34.9) == "low"
-    assert risk_level_from_score(35) == "medium"
-    assert risk_level_from_score(60) == "high"
-    assert risk_level_from_score(80) == "critical"
+    assert risk_level_from_score(29.9) == "low"
+    assert risk_level_from_score(30) == "medium"
+    assert risk_level_from_score(54.9) == "medium"
+    assert risk_level_from_score(55) == "high"
+    assert risk_level_from_score(74.9) == "high"
+    assert risk_level_from_score(75) == "critical"
     assert risk_level_from_score(100) == "critical"
 
 

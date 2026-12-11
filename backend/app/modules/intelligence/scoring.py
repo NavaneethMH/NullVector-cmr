@@ -30,11 +30,12 @@ FACTOR_LABELS = {
 
 
 def risk_level_from_score(score: float) -> str:
-    if score >= 80:
+    """Single source of truth for risk bands shared by all modules."""
+    if score >= 75:
         return "critical"
-    if score >= 60:
+    if score >= 55:
         return "high"
-    if score >= 35:
+    if score >= 30:
         return "medium"
     return "low"
 
