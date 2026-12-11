@@ -118,6 +118,9 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
   const digits = data.unit === 'ppb' ? 1 : 3
   const fmt = (v: number | null | undefined) => (v == null ? 'n/a' : v.toFixed(digits))
   const next = data.forecast[0]
+  // Measured landfill excess (landfill pixels minus the regional level), where it exists
+  const excess = data.history.filter((h) => h.local_excess != null).slice(-12)
+  const excessAvg = excess.length ? excess.reduce((a, h) => a + (h.local_excess as number), 0) / excess.length : null
 
   return (
     <section className="space-y-4" aria-labelledby={`h-${site}`}>
@@ -161,6 +164,22 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
         </div>
         <p className="mt-2 text-xs text-muted">Gaps are months with no clear satellite pass (mostly monsoon cloud).</p>
       </div>
+
+      {excessAvg != null && (
+        <div className="panel p-4 text-sm">
+          <h3 className="font-bold">The landfill itself (measured, not forecast)</h3>
+          <p className="mt-1 text-muted">
+            In the last {excess.length} months with a clear reading over the landfill, its pixels averaged{' '}
+            <span className="font-semibold text-ink">{excessAvg >= 0 ? '+' : ''}{excessAvg.toFixed(1)} ppb</span> compared with
+            the surrounding region. Clouds leave a reading in only some months, too few to forecast.
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+            {excess.map((h) => (
+              <li key={h.month}>{fmtMonth(h.month)}: {(h.local_excess as number) >= 0 ? '+' : ''}{(h.local_excess as number).toFixed(1)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="panel p-4 text-sm">

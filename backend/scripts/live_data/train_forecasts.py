@@ -258,20 +258,25 @@ SERIES = [
         ],
     },
     {
+        # Forecast the regional level, not the landfill pixels: over Bengaluru, clouds and
+        # haze leave the pixels over the landfill usable in only about half of all months
+        # (often 1-2 days), while the 20-80 km ring has data most months. Chosen from data
+        # coverage before any test result was seen.
         "site": "landfill-real",
         "csv": "landfill_methane_daily.csv",
-        "column": "site_ppb",
+        "column": "background_ppb",
         "extra_column": "enhancement_ppb",
-        "title": "Methane over the Mittaganahalli landfill area",
-        "place": "Sentinel-5P pixels within 7 km of the Mittaganahalli-Bellahalli landfill, Bengaluru",
-        "variable": "Column-average methane (XCH4)",
+        "title": "Methane around the Mittaganahalli landfill",
+        "place": "Regional level: Sentinel-5P pixels 20-80 km from the Mittaganahalli-Bellahalli landfill, Bengaluru",
+        "variable": "Column-average methane (XCH4), regional median",
         "unit": "ppb",
         "source": "Sentinel-5P TROPOMI L2 CH4 (OFFL) via Microsoft Planetary Computer",
         "licence": "Copernicus Sentinel data (free and open)",
         "limitations": [
+            "This forecasts the regional methane level, not the landfill itself.",
+            "The landfill's own excess (pixels within 7 km minus the region) is shown as measured, "
+            "but it is not forecast: clouds leave it with readings in only about half of all months.",
             "One TROPOMI pixel is about 5.5 x 7 km, far larger than the landfill.",
-            "Most of the signal is the global and regional methane level, not the landfill.",
-            "'Local excess' (site minus a 20-80 km ring) is the closer measure of the landfill, and it is noisy.",
             "Clouds remove most monsoon days.",
         ],
     },
