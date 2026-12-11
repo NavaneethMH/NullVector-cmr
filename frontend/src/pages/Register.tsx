@@ -90,9 +90,8 @@ export function Register() {
             >
               <option value="citizen">Citizen</option>
               <option value="researcher">Researcher</option>
-              <option value="agency">Environmental agency</option>
-              <option value="admin">Administrator</option>
             </select>
+            <p className="mt-1 text-xs text-muted">Agency and administrator access is granted by the project team, not chosen here.</p>
           </div>
 
           {error && <p role="alert" className="text-sm text-danger border-l-4 border-danger bg-danger/10 px-3 py-2">{error}</p>}

@@ -6,9 +6,13 @@ export type UserRole = 'citizen' | 'researcher' | 'agency' | 'admin'
 
 const VALID_ROLES: UserRole[] = ['citizen', 'researcher', 'agency', 'admin']
 
+// Roles the project team grants live in app_metadata, which users cannot change.
+// A role picked at sign-up (user_metadata) is only trusted for citizen or researcher.
 function extractRole(user: User | null): UserRole {
-  const raw = (user?.user_metadata?.role as string) || 'citizen'
-  return VALID_ROLES.includes(raw as UserRole) ? (raw as UserRole) : 'citizen'
+  const granted = user?.app_metadata?.role as string | undefined
+  if (granted && VALID_ROLES.includes(granted as UserRole)) return granted as UserRole
+  const chosen = user?.user_metadata?.role as string | undefined
+  return chosen === 'researcher' ? 'researcher' : 'citizen'
 }
 
 interface AuthContextValue {

@@ -3,6 +3,9 @@ import { apiFetch } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { useMode } from '../context/ModeContext'
+import { useAuth } from '../context/AuthContext'
+import { isSupabaseConfigured } from '../lib/supabase'
+import { Link } from 'react-router-dom'
 import { Evidence, Intervention } from '../types'
 import { MODULES, moduleName } from '../lib/modules'
 import { BudgetAnalysis, inr } from '../components/BudgetAnalysis'
@@ -51,6 +54,9 @@ export function Optimise() {
 
   // A public copy with no sign-in turns saving off: every visitor would share one list
   const [readOnly, setReadOnly] = useState(false)
+  // With real accounts set up, saving needs one: demo visitors are asked to sign in
+  const { isDemoMode } = useAuth()
+  const needsSignIn = isSupabaseConfigured && isDemoMode
 
   const loadScenarios = () => {
     setScenariosLoading(true)
@@ -262,12 +268,15 @@ export function Optimise() {
           <div>
             <h2 className="text-xl font-bold">Saved scenarios</h2>
             <p className="text-sm text-muted">
-              {readOnly
+              {needsSignIn
+                ? 'Sign in to save this budget and these priorities and compare them later.'
+                : readOnly
                 ? 'Saving is turned off on this public copy: it has no sign-in, so every visitor would share one list. Run TerraSentinel yourself to save scenarios.'
                 : 'Save this budget and these priorities so you can compare them with others later.'}
             </p>
           </div>
-          {!readOnly && <form onSubmit={handleSaveScenario} className="flex flex-wrap items-center gap-2">
+          {needsSignIn && <Link to="/login" className="btn-primary">Sign in to save</Link>}
+          {!readOnly && !needsSignIn && <form onSubmit={handleSaveScenario} className="flex flex-wrap items-center gap-2">
             <label htmlFor="scenario-name" className="sr-only">Scenario name</label>
             <input
               id="scenario-name"
@@ -288,7 +297,7 @@ export function Optimise() {
         </div>
         {saveMsg && <p className="text-sm text-muted" role="status">{saveMsg}</p>}
 
-        {readOnly ? null : scenariosLoading ? (
+        {readOnly || needsSignIn ? null : scenariosLoading ? (
           <p className="text-sm text-muted">Loading saved scenarios…</p>
         ) : scenariosError ? (
           <p className="text-sm text-danger">Saved scenarios could not be loaded. {scenariosError}</p>
