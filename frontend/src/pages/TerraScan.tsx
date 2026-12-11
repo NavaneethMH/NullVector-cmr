@@ -2,10 +2,34 @@ import { useState } from 'react'
 import { API_BASE } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
 import { Evidence } from '../types'
+import { moduleName } from '../lib/modules'
+
+// What each screening status means, in words
+const STATUS_WORDS: Record<string, string> = {
+  REQUIRES_VISUAL_REVIEW: 'Needs a person to look',
+}
+const statusWords = (code: string) =>
+  STATUS_WORDS[code] ?? code.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+
+function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const r = Math.PI / 180
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+
+/** Check typed coordinates before sending, so a slip gets a message about that field. */
+function coordinateProblem(lat: string, lon: string): string | null {
+  const la = Number(lat)
+  const lo = Number(lon)
+  if (lat.trim() === '' || !Number.isFinite(la) || la < -90 || la > 90) return 'Latitude must be a number between -90 and 90.'
+  if (lon.trim() === '' || !Number.isFinite(lo) || lo < -180 || lo > 180) return 'Longitude must be a number between -180 and 180.'
+  return null
+}
 
 interface TerraScanResult {
   filename: string
   confirmed_location: { lat: number; lon: number }
+  exif_coordinates: { lat: number; lon: number } | null
   screening_indicators: { indicator: string; status: string; note: string }[]
   nearest_site_context: { site_id: string | null; name: string | null; module: string | null; distance_km: number | null }
   evidence: Evidence
@@ -26,6 +50,15 @@ export function TerraScan() {
       setError('Choose a photo to screen.')
       return
     }
+    const problem = coordinateProblem(lat, lon)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    if (!confirmed) {
+      setError('Tick the box to confirm these coordinates are where the photo was taken.')
+      return
+    }
     const form = new FormData()
     form.append('file', file)
     form.append('lat', lat)
@@ -36,7 +69,7 @@ export function TerraScan() {
       const res = await fetch(`${API_BASE}/api/terrascan/screen`, { method: 'POST', body: form })
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))
-        throw new Error(err.detail || 'Screening failed')
+        throw new Error(typeof err.detail === 'string' ? err.detail : 'Screening failed. Check the photo and coordinates.')
       }
       setResult(await res.json())
     } catch (err) {
@@ -90,15 +123,35 @@ export function TerraScan() {
             </div>
             <EvidenceBadge evidence={result.evidence} />
           </div>
+          {result.exif_coordinates && distanceKm(result.exif_coordinates, result.confirmed_location) > 1 && (
+            <div className="note space-y-2" role="status">
+              <p>
+                The photo's own GPS says {result.exif_coordinates.lat.toFixed(4)}, {result.exif_coordinates.lon.toFixed(4)}, about{' '}
+                {Math.round(distanceKm(result.exif_coordinates, result.confirmed_location))} km from the location you entered.
+                This result is for the location you entered.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary text-sm"
+                onClick={() => {
+                  setLat(String(result.exif_coordinates!.lat))
+                  setLon(String(result.exif_coordinates!.lon))
+                  setResult(null)
+                }}
+              >
+                Use the photo's location
+              </button>
+            </div>
+          )}
           {result.nearest_site_context.site_id && (
             <div className="note">
-              Nearest monitored site: <strong>{result.nearest_site_context.name}</strong> ({result.nearest_site_context.module}, {result.nearest_site_context.distance_km} km away)
+              Nearest monitored site: <strong>{result.nearest_site_context.name}</strong> ({moduleName(result.nearest_site_context.module ?? '')}, {result.nearest_site_context.distance_km} km away)
             </div>
           )}
           <div className="divide-y divide-line text-sm">
             {result.screening_indicators.map((ind) => (
               <div key={ind.indicator} className="py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold text-ink">{ind.indicator}</span> <span className="text-sm text-methane">{ind.status}</span></div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold text-ink">{ind.indicator}</span> <span className="text-sm text-methane">{statusWords(ind.status)}</span></div>
                 <div className="text-sm text-muted">{ind.note}</div>
               </div>
             ))}
