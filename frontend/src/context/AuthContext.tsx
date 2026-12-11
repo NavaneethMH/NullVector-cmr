@@ -37,7 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.getItem('ts_demo_auth') === 'true'
   )
   const [demoRole, setDemoRole] = useState<UserRole>(
-    (sessionStorage.getItem('ts_role') as UserRole) || 'citizen'
+    // The demo only offers the two self-service views; ignore anything else left in storage
+    sessionStorage.getItem('ts_role') === 'researcher' ? 'researcher' : 'citizen'
   )
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(supabase))
 
@@ -103,7 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem('ts_role')
   }
 
-  const enterDemoMode = (r: UserRole = 'citizen') => {
+  const enterDemoMode = (requested: UserRole = 'citizen') => {
+    const r: UserRole = requested === 'researcher' ? 'researcher' : 'citizen'
     sessionStorage.setItem('ts_demo_auth', 'true')
     sessionStorage.setItem('ts_role', r)
     setDemoRole(r)

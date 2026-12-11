@@ -119,8 +119,6 @@ export function Login() {
                 >
                   <option value="citizen">Citizen</option>
                   <option value="researcher">Researcher</option>
-                  <option value="agency">Environmental agency</option>
-                  <option value="admin">Administrator</option>
                 </select>
                 <button type="button" onClick={handleDemo} className="btn-secondary">
                   Open demo
