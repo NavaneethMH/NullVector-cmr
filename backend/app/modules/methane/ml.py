@@ -140,7 +140,9 @@ def train_model(seed: int = 42) -> Dict[str, object]:
     try:
         import joblib
 
-        out_dir = os.path.join(os.getcwd(), "ml", "saved_models")
+        from app.core.config import PROJECT_ROOT
+
+        out_dir = str(PROJECT_ROOT / "ml" / "saved_models")
         os.makedirs(out_dir, exist_ok=True)
         joblib.dump({"model": model, "metrics": metrics, "features": FEATURES},
                     os.path.join(out_dir, "methane_xgb.joblib"))
@@ -160,7 +162,9 @@ def get_model():
         try:
             import joblib
 
-            path = os.path.join(os.getcwd(), "ml", "saved_models", "methane_xgb.joblib")
+            from app.core.config import PROJECT_ROOT
+
+            path = str(PROJECT_ROOT / "ml" / "saved_models" / "methane_xgb.joblib")
             if os.path.exists(path):
                 bundle = joblib.load(path)
                 _cache["model"] = bundle["model"]

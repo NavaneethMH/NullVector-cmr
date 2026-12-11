@@ -13,10 +13,11 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
+from app.core.config import PROJECT_ROOT
 from app.models.monitored_site import MonitoredSite
 from app.services import risk_service
 
-REPORTS_DIR = os.path.join(os.getcwd(), "reports")
+REPORTS_DIR = str(PROJECT_ROOT / "reports")
 
 
 def _ensure_dir() -> str:
