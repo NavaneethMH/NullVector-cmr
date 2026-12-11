@@ -1,14 +1,194 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/public-sans/wght.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #111827;
-  background-color: #ffffff;
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  /* Headings use semi-condensed Archivo, like the titles on a survey map sheet */
+  h1, h2, h3 {
+    @apply font-display text-ink;
+    font-stretch: 88%;
+    letter-spacing: -0.01em;
+  }
+
+  input, select, textarea {
+    accent-color: #EDE7DC;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #EDE7DC;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(237, 231, 220, 0.25);
+  }
 }
 
-*:focus-visible {
-  outline: 2px solid #0F766E;
-  outline-offset: 2px;
+@layer components {
+  /* Shared building blocks so every page uses the same buttons, panels and inputs */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60;
+    transition: background-color 150ms, border-color 150ms, color 150ms, transform 120ms;
+  }
+  /* Buttons press in slightly when clicked, so a click feels registered */
+  .btn:not(:disabled):active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    @apply btn bg-ink text-paper hover:bg-white;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-raised text-ink hover:border-ink/40;
+  }
+  .panel {
+    @apply rounded-md border border-line bg-surface;
+  }
+  /* A panel that floats over a map: slightly see-through so the ground shows at the edges */
+  .glass {
+    @apply rounded-md border border-white/10 bg-paper/85 shadow-2xl backdrop-blur-md;
+  }
+  .field {
+    @apply w-full rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-ink/60 focus:outline-none;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-ink;
+  }
+  .link {
+    @apply font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink;
+  }
+  .note {
+    @apply rounded-md border-l-4 border-line bg-raised px-3 py-2 text-sm text-muted;
+  }
+  /* Big instrument-style readout numbers */
+  .readout {
+    @apply font-display font-bold tabular-nums leading-none;
+    font-stretch: 72%;
+  }
+}
+
+/* ---------- Motion: only what answers something the person did ---------- */
+
+/* "Scroll to fly in" line on the welcome page */
+.scroll-cue {
+  transform-origin: top;
+  animation: scroll-cue 1.6s ease-in-out infinite;
+}
+@keyframes scroll-cue {
+  0% { transform: scaleY(0); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* Notices slide up when something finishes */
+.toast-in {
+  animation: toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Short highlight when a value changes */
+.flash {
+  animation: flash 900ms ease-out;
+}
+@keyframes flash {
+  from { background-color: rgba(237, 231, 220, 0.14); }
+  to { background-color: transparent; }
+}
+
+/* Still backdrop for the hero before / instead of WebGL */
+.hero-fallback {
+  background:
+    radial-gradient(60% 50% at 25% 60%, rgba(90, 169, 230, 0.35), transparent 70%),
+    radial-gradient(40% 40% at 60% 35%, rgba(236, 139, 62, 0.28), transparent 70%),
+    radial-gradient(50% 45% at 80% 75%, rgba(141, 195, 90, 0.35), transparent 70%),
+    #1B1916;
+}
+
+/* ---------- Maps in the dark theme ---------- */
+.leaflet-container {
+  background: #1B1916;
+  font-family: inherit;
+}
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: #24211E;
+  color: #EDE7DC;
+  border-bottom-color: #3B3631;
+}
+.leaflet-control-attribution,
+.maplibregl-ctrl-attrib {
+  background: rgba(27, 25, 22, 0.75) !important;
+  color: #A89E92 !important;
+}
+.leaflet-control-attribution a,
+.maplibregl-ctrl-attrib a {
+  color: #EDE7DC !important;
+}
+.leaflet-tooltip {
+  background: #2E2A26;
+  color: #EDE7DC;
+  border: 1px solid #3B3631;
+  box-shadow: none;
+}
+.leaflet-tooltip-top::before { border-top-color: #3B3631; }
+.maplibregl-ctrl-group {
+  background: #24211E !important;
+}
+.maplibregl-ctrl-group button + button { border-top-color: #3B3631 !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(0.9); }
+
+/* Anyone who asks for less motion gets none of the above */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:active { transform: none; }
+}
+
+/* Site markers on the Explore globe: a dot in the module colour and the module name */
+.site-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: rgba(27, 25, 22, 0.82);
+  border: 1px solid rgba(237, 231, 220, 0.18);
+  color: #EDE7DC;
+  font: 600 12px/1 'Public Sans Variable', system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+.site-marker:hover,
+.site-marker:focus-visible {
+  border-color: var(--c);
+  background: rgba(27, 25, 22, 0.95);
+}
+/* Sites sit close together at state zoom: show only the dot, and the name on hover or focus */
+.site-marker-label { display: none; white-space: nowrap; }
+.site-marker:hover .site-marker-label,
+.site-marker:focus-visible .site-marker-label { display: inline; padding-right: 4px; }
+.maplibregl-marker:hover,
+.maplibregl-marker:focus-within { z-index: 2; }
+.site-marker-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent);
 }

@@ -1,0 +1,4 @@
+tests/
+scripts/
+raw_data/
+.env

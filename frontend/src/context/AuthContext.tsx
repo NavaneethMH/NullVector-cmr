@@ -6,9 +6,13 @@ export type UserRole = 'citizen' | 'researcher' | 'agency' | 'admin'
 
 const VALID_ROLES: UserRole[] = ['citizen', 'researcher', 'agency', 'admin']
 
+// Roles the project team grants live in app_metadata, which users cannot change.
+// A role picked at sign-up (user_metadata) is only trusted for citizen or researcher.
 function extractRole(user: User | null): UserRole {
-  const raw = (user?.user_metadata?.role as string) || 'citizen'
-  return VALID_ROLES.includes(raw as UserRole) ? (raw as UserRole) : 'citizen'
+  const granted = user?.app_metadata?.role as string | undefined
+  if (granted && VALID_ROLES.includes(granted as UserRole)) return granted as UserRole
+  const chosen = user?.user_metadata?.role as string | undefined
+  return chosen === 'researcher' ? 'researcher' : 'citizen'
 }
 
 interface AuthContextValue {
@@ -33,7 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.getItem('ts_demo_auth') === 'true'
   )
   const [demoRole, setDemoRole] = useState<UserRole>(
-    (sessionStorage.getItem('ts_role') as UserRole) || 'citizen'
+    // The demo only offers the two self-service views; ignore anything else left in storage
+    sessionStorage.getItem('ts_role') === 'researcher' ? 'researcher' : 'citizen'
   )
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(supabase))
 
@@ -99,7 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem('ts_role')
   }
 
-  const enterDemoMode = (r: UserRole = 'citizen') => {
+  const enterDemoMode = (requested: UserRole = 'citizen') => {
+    const r: UserRole = requested === 'researcher' ? 'researcher' : 'citizen'
     sessionStorage.setItem('ts_demo_auth', 'true')
     sessionStorage.setItem('ts_role', r)
     setDemoRole(r)

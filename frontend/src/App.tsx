@@ -1,12 +1,13 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-import { MotionConfig, motion } from 'framer-motion'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { TopBar } from './components/TopBar'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { LoadingState } from './components/States'
 import { AuthProvider } from './context/AuthContext'
 import { ModeProvider } from './context/ModeContext'
 import { RegionProvider } from './context/RegionContext'
+import { LiveFeedProvider } from './context/LiveFeedContext'
+import { LiveToasts } from './components/LiveToasts'
 import { About } from './pages/About'
 import { AquaTrace } from './pages/AquaTrace'
 import { Login } from './pages/Login'
@@ -14,33 +15,29 @@ import { MethaneMap } from './pages/MethaneMap'
 import { MineRegen } from './pages/MineRegen'
 import { Optimise } from './pages/Optimise'
 import { Overview } from './pages/Overview'
+import { Trends } from './pages/Trends'
 import { Register } from './pages/Register'
 import { TerraScan } from './pages/TerraScan'
 import { Welcome } from './pages/Welcome'
 
-const Map3D = lazy(() => import('./pages/Map3D').then((m) => ({ default: m.Map3D })))
+const Explore = lazy(() => import('./pages/Explore').then((m) => ({ default: m.Explore })))
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-paper">
       <TopBar />
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-      >
-        {children}
-      </motion.div>
+      <main>{children}</main>
+      <LiveToasts />
     </div>
   )
 }
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
       <AuthProvider>
       <RegionProvider>
       <ModeProvider>
+      <LiveFeedProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Welcome />} />
@@ -50,26 +47,30 @@ export default function App() {
             <Route path="/aquatrace" element={<ProtectedRoute><Layout><AquaTrace /></Layout></ProtectedRoute>} />
             <Route path="/methanemap" element={<ProtectedRoute><Layout><MethaneMap /></Layout></ProtectedRoute>} />
             <Route path="/mineregen" element={<ProtectedRoute><Layout><MineRegen /></Layout></ProtectedRoute>} />
+            <Route path="/trends" element={<ProtectedRoute><Layout><Trends /></Layout></ProtectedRoute>} />
             <Route path="/optimise" element={<ProtectedRoute><Layout><Optimise /></Layout></ProtectedRoute>} />
             <Route path="/terrascan" element={<ProtectedRoute><Layout><TerraScan /></Layout></ProtectedRoute>} />
-            <Route path="/map3d" element={<ProtectedRoute><Layout><Suspense fallback={<LoadingState />}><Map3D /></Suspense></Layout></ProtectedRoute>} />
+            <Route path="/explore" element={<ProtectedRoute><Layout><Suspense fallback={<LoadingState />}><Explore /></Suspense></Layout></ProtectedRoute>} />
+            {/* The old 3D map page became Explore */}
+            <Route path="/map3d" element={<Navigate to="/explore" replace />} />
             <Route path="/about" element={<Layout><About /></Layout>} />
           <Route
             path="*"
             element={
               <Layout>
-                <div className="max-w-lg mx-auto p-8 text-center space-y-3">
-                  <h1 className="text-xl font-bold">Page not found</h1>
-                  <Link to="/overview" className="text-sm text-teal-700 underline">Return to Overview</Link>
+                <div className="max-w-lg mx-auto px-4 py-16 space-y-3">
+                  <h1 className="text-2xl font-bold">This page does not exist</h1>
+                  <p className="text-muted">Check the address, or start again from Explore.</p>
+                  <Link to="/explore" className="link">Go to Explore</Link>
                 </div>
               </Layout>
             }
           />
         </Routes>
       </BrowserRouter>
+    </LiveFeedProvider>
     </ModeProvider>
     </RegionProvider>
     </AuthProvider>
-    </MotionConfig>
   )
 }

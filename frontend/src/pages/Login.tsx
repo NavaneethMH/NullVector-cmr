@@ -8,7 +8,7 @@ export function Login() {
   const { login, enterDemoMode } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from || '/overview'
+  const from = (location.state as { from?: string } | null)?.from || '/explore'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -40,21 +40,18 @@ export function Login() {
   }
 
   return (
-    <main className="min-h-screen bg-[#091815] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
-        <div className="space-y-1">
-          <Link to="/" className="text-xs font-semibold text-teal-700 hover:underline">
-            ← Back to TerraSentinel
+    <main className="min-h-screen bg-paper px-4 py-10 sm:py-16">
+      <div className="mx-auto max-w-sm space-y-6">
+        <div className="space-y-6">
+          <Link to="/" className="font-display text-lg font-bold" style={{ fontStretch: '88%' }}>
+            TerraSentinel
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">Sign in to TerraSentinel</h1>
-          <p className="text-xs text-slate-600">
-            Access environmental modules, TerraScan, and intervention optimisation.
-          </p>
+          <h1 className="text-3xl font-bold">Sign in</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="login-email" className="label">
               Email
             </label>
             <input
@@ -63,13 +60,13 @@ export function Login() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              className="field"
               placeholder="you@example.org"
             />
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="login-password" className="label">
               Password
             </label>
             <div className="relative">
@@ -79,62 +76,62 @@ export function Login() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 pr-10 text-sm"
+                className="field pr-10"
               />
               <button
                 type="button"
                 aria-label={showPw ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPw(!showPw)}
-                className="absolute right-2.5 top-2 text-slate-500 hover:text-slate-800"
+                className="absolute right-2.5 top-2.5 text-muted hover:text-ink"
               >
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
           </div>
 
-          {error && <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger border-l-4 border-danger bg-danger/10 px-3 py-2">{error}</p>}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-lg text-sm font-semibold bg-teal-700 hover:bg-teal-800 text-white disabled:opacity-60"
+            className="btn-primary w-full py-2.5"
           >
-            {submitting ? 'Signing in...' : 'Sign In'}
+            {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
 
         {!isSupabaseConfigured && (
-          <div className="pt-4 border-t border-slate-200 space-y-2.5">
-            <div className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
-              Supabase credentials not configured. You may enter explicit Local Demo Mode below:
+          <div className="pt-6 border-t border-line space-y-3">
+            <div>
+              <h2 className="text-lg font-bold">Try the demo instead</h2>
+              <p className="text-sm text-muted">
+                Accounts are not set up on this copy of TerraSentinel. You can look around as a demo user.
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <select
-                aria-label="Demo role"
-                value={demoRole}
-                onChange={(e) => setDemoRole(e.target.value as UserRole)}
-                className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white flex-1"
-              >
-                <option value="citizen">Citizen (Demo)</option>
-                <option value="researcher">Researcher (Demo)</option>
-                <option value="agency">Environmental Agency (Demo)</option>
-                <option value="admin">Administrator (Demo)</option>
-              </select>
-              <button
-                type="button"
-                onClick={handleDemo}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700 text-teal-800 hover:bg-teal-50"
-              >
-                Enter Demo Mode
-              </button>
+            <div>
+              <label htmlFor="demo-role" className="label">View as</label>
+              <div className="flex gap-2">
+                <select
+                  id="demo-role"
+                  value={demoRole}
+                  onChange={(e) => setDemoRole(e.target.value as UserRole)}
+                  className="field flex-1"
+                >
+                  <option value="citizen">Citizen</option>
+                  <option value="researcher">Researcher</option>
+                </select>
+                <button type="button" onClick={handleDemo} className="btn-secondary">
+                  Open demo
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        <p className="text-xs text-center text-slate-600">
-          Need an account?{' '}
-          <Link to="/register" className="font-semibold text-teal-700 hover:underline">
-            Register
+        <p className="text-sm text-muted">
+          No account yet?{' '}
+          <Link to="/register" className="link">
+            Create one
           </Link>
         </p>
       </div>

@@ -34,80 +34,81 @@ export function Register() {
   }
 
   return (
-    <main className="min-h-screen bg-[#091815] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
-        <div className="space-y-1">
-          <Link to="/" className="text-xs font-semibold text-teal-700 hover:underline">
-            ← Back to TerraSentinel
+    <main className="min-h-screen bg-paper px-4 py-10 sm:py-16">
+      <div className="mx-auto max-w-sm space-y-6">
+        <div className="space-y-6">
+          <Link to="/" className="font-display text-lg font-bold" style={{ fontStretch: '88%' }}>
+            TerraSentinel
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">Create an Account</h1>
+          <h1 className="text-3xl font-bold">Create an account</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+            <label htmlFor="reg-email" className="label">Email</label>
             <input
               id="reg-email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              className="field"
             />
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <label htmlFor="reg-password" className="label">Password</label>
             <div className="relative">
               <input
                 id="reg-password"
+                aria-describedby="reg-password-hint"
                 type={showPw ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 pr-10 text-sm"
+                className="field pr-10"
               />
               <button
                 type="button"
                 aria-label={showPw ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPw(!showPw)}
-                className="absolute right-2.5 top-2 text-slate-500 hover:text-slate-800"
+                className="absolute right-2.5 top-2.5 text-muted hover:text-ink"
               >
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
+            <p id="reg-password-hint" className="mt-1 text-xs text-muted">At least 6 characters.</p>
           </div>
 
           <div>
-            <label htmlFor="reg-role" className="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+            <label htmlFor="reg-role" className="label">I am a</label>
             <select
               id="reg-role"
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+              className="field"
             >
               <option value="citizen">Citizen</option>
               <option value="researcher">Researcher</option>
-              <option value="agency">Environmental Agency</option>
-              <option value="admin">Administrator</option>
             </select>
+            <p className="mt-1 text-xs text-muted">Agency and administrator access is granted by the project team, not chosen here.</p>
           </div>
 
-          {error && <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">{error}</p>}
-          {success && <p className="text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-lg p-2.5">Account created! Redirecting to sign in...</p>}
+          {error && <p role="alert" className="text-sm text-danger border-l-4 border-danger bg-danger/10 px-3 py-2">{error}</p>}
+          {success && <p role="status" className="text-sm text-accent-dark border-l-4 border-accent bg-accent-soft px-3 py-2">Account created. Taking you to sign in…</p>}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-lg text-sm font-semibold bg-teal-700 hover:bg-teal-800 text-white disabled:opacity-60"
+            className="btn-primary w-full py-2.5"
           >
-            {submitting ? 'Creating account...' : 'Register'}
+            {submitting ? 'Creating account…' : 'Create account'}
           </button>
         </form>
 
-        <p className="text-xs text-center text-slate-600">
+        <p className="text-sm text-muted">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-teal-700 hover:underline">
+          <Link to="/login" className="link">
             Sign in
           </Link>
         </p>

@@ -1,6 +1,6 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Stage 4.5 — ML Model Inventory, Registry & Validation (training BLOCKED on labelled datasets)
+- **Current phase**: Stage 4.6 — MineRegen real-world dataset acquisition audit complete; training still BLOCKED on human-verified labels (see `MINEREGEN-DATASET-READINESS.md`)
 - **Next permitted phase**: Production Pilot / External Integration (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit

@@ -1,266 +1,181 @@
-import { useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Droplets, Flame, Trees, SlidersHorizontal, ShieldCheck, Compass } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMode } from '../context/ModeContext'
+import { MODULES, ModuleKey } from '../lib/modules'
+import { DescentHero } from '../components/hero/DescentHero'
+
+const MODULE_ORDER: ModuleKey[] = ['aquatrace', 'methanemap', 'mineregen']
+
+const EVIDENCE = [
+  { cls: 'Observed', desc: 'Measured directly, such as a lab result from a well sample.' },
+  { cls: 'Derived', desc: 'Calculated from measurements, such as hectares of vegetation lost.' },
+  { cls: 'Modelled', desc: 'Estimated by a model, such as nitrate levels between wells.' },
+  { cls: 'Synthetic', desc: 'Made-up demo data. All three demo regions currently use it.' },
+]
+
+const STEPS = [
+  'Pick a region.',
+  'Load its well samples, satellite readings or imagery.',
+  'Check each dataset against its own limits or trend.',
+  'Flag readings that need a closer look.',
+  'Score possible fixes on urgency, impact, confidence and cost.',
+  'Pick the set of fixes that does the most within your budget.',
+]
 
 export function Welcome() {
   const { chooseMode } = useMode()
   const navigate = useNavigate()
-  const heroRef = useRef<HTMLDivElement | null>(null)
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
-  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '18%'])
 
   const enterApp = (m: 'public' | 'technical') => {
     chooseMode(m)
-    navigate('/overview')
+    navigate('/explore')
   }
 
   return (
-    <div className="min-h-screen bg-[#091815] text-slate-100 selection:bg-teal-700 selection:text-white">
-      {/* Subtle Top Navigation */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-[#091815]/85 border-b border-emerald-950/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-bold tracking-tight text-lg text-white">
-            <Compass className="w-5 h-5 text-teal-400" aria-hidden="true" />
-            <span>TerraSentinel</span>
-          </div>
-          <nav className="hidden md:flex items-center gap-6 text-sm text-slate-300">
-            <a href="#modules" className="hover:text-white">Modules</a>
-            <a href="#connected" className="hover:text-white">Connected Intelligence</a>
-            <a href="#evidence" className="hover:text-white">Evidence</a>
-            <a href="#how-it-works" className="hover:text-white">How It Works</a>
+    <div className="min-h-screen bg-paper">
+      <header className="absolute inset-x-0 top-0 z-20">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <span className="font-display text-lg font-bold text-white" style={{ fontStretch: '88%' }}>
+            TerraSentinel
+          </span>
+          <nav className="flex items-center gap-5 text-sm">
+            <a href="#modules" className="hidden text-white/75 hover:text-white sm:inline">Modules</a>
+            <a href="#evidence" className="hidden text-white/75 hover:text-white sm:inline">Evidence</a>
+            <a href="#ranking" className="hidden text-white/75 hover:text-white sm:inline">How ranking works</a>
+            <Link to="/login" className="btn rounded-md border border-white/40 px-3 py-1.5 text-white hover:border-white hover:bg-white/10">Sign in</Link>
           </nav>
-          <button
-            type="button"
-            onClick={() => enterApp('public')}
-            className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-teal-700 hover:bg-teal-600 text-white transition-colors"
-          >
-            Enter TerraSentinel
-          </button>
         </div>
       </header>
 
-      {/* 1. Cinematic Hero */}
-      <section ref={heroRef} className="relative overflow-hidden min-h-[82vh] flex items-center">
-        <motion.div
-          style={{ y: bgY }}
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_#134E4A_0%,_#091815_55%,_#050D0B_100%)] opacity-90"
-        />
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-20 space-y-8">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="max-w-3xl space-y-5"
-          >
-            <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase bg-teal-950/90 text-teal-300 border border-teal-800/70">
-              Environmental Risk Intelligence &amp; Intervention Optimisation
-            </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-tight">
-              Understand the Environment. Prioritise the Action.
-            </h1>
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-              An AI-powered environmental intelligence platform connecting air, water and land insights to identify environmental threats, understand their progression and prioritise meaningful interventions.
-            </p>
-          </motion.div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => enterApp('public')}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-semibold bg-teal-700 hover:bg-teal-600 text-white transition-colors"
-            >
-              <span>Explore the Platform</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => enterApp('technical')}
-              className="px-5 py-3.5 rounded-xl font-semibold border border-teal-700/80 text-teal-200 hover:bg-teal-950/60 transition-colors"
-            >
-              Technical Mode
-            </button>
-            <a
-              href="#how-it-works"
-              className="px-4 py-3 text-sm font-medium text-slate-300 hover:text-white underline underline-offset-4"
-            >
-              Discover How It Works
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Three Core Modules */}
-      <section id="modules" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 space-y-10">
-        <div className="max-w-2xl space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">Three Environmental Intelligence Modules</h2>
-          <p className="text-sm sm:text-base text-slate-300">
-            Each domain is analysed with transparent, domain-appropriate methods and explicit limitations.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            className="p-6 rounded-2xl bg-[#0F241F] border border-emerald-900/70 space-y-4 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <Droplets className="w-7 h-7 text-sky-400" aria-hidden="true" />
-              <h3 className="text-xl font-bold text-white">AquaTrace</h3>
-              <p className="text-sm text-slate-300">
-                Groundwater contamination intelligence. Analyse available water-quality measurements against BIS IS 10500:2012 limits, identify concerning patterns and understand monitoring gaps.
+      <main>
+        <DescentHero
+          intro={
+            <div className="text-white">
+              <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.05] text-white sm:text-6xl" style={{ fontStretch: '78%' }}>
+                Groundwater, landfill methane and mine land, each checked on its own terms
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/80">
+                TerraSentinel looks at three kinds of environmental damage separately, says how far each
+                result can be trusted, and ranks which fixes to fund first.
               </p>
-              <p className="text-xs text-slate-400">
-                Limitation: Nearby well results do not certify household drinking-water safety.
-              </p>
-            </div>
-            <button type="button" onClick={() => navigate('/aquatrace')} className="text-sm font-semibold text-teal-300 hover:text-teal-200 inline-flex items-center gap-1">
-              Open AquaTrace <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ delay: 0.08 }}
-            className="p-6 rounded-2xl bg-[#0F241F] border border-emerald-900/70 space-y-4 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <Flame className="w-7 h-7 text-amber-400" aria-hidden="true" />
-              <h3 className="text-xl font-bold text-white">MethaneMap</h3>
-              <p className="text-sm text-slate-300">
-                Landfill methane intelligence. Analyse available satellite observations and identify potential methane anomalies requiring further investigation.
-              </p>
-              <p className="text-xs text-slate-400">
-                Limitation: Coarse satellite pixels (~5.5 × 7 km) indicate area-level signals, not confirmed leaks.
-              </p>
-            </div>
-            <button type="button" onClick={() => navigate('/methanemap')} className="text-sm font-semibold text-teal-300 hover:text-teal-200 inline-flex items-center gap-1">
-              Open MethaneMap <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ delay: 0.16 }}
-            className="p-6 rounded-2xl bg-[#0F241F] border border-emerald-900/70 space-y-4 flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <Trees className="w-7 h-7 text-emerald-400" aria-hidden="true" />
-              <h3 className="text-xl font-bold text-white">MineRegen</h3>
-              <p className="text-sm text-slate-300">
-                Mining land degradation and restoration intelligence. Examine land-cover changes, NDVI vegetation patterns and potential restoration priorities.
-              </p>
-              <p className="text-xs text-slate-400">
-                Limitation: Vegetation greenness recovery does not prove soil or groundwater safety.
-              </p>
-            </div>
-            <button type="button" onClick={() => navigate('/mineregen')} className="text-sm font-semibold text-teal-300 hover:text-teal-200 inline-flex items-center gap-1">
-              Open MineRegen <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 3. Connected Intelligence & Optimisation */}
-      <section id="connected" className="bg-[#0C1E1A] border-y border-emerald-950 py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-          <div className="space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white">Connected Intelligence, Independent Science</h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              AquaTrace, MethaneMap and MineRegen remain scientifically independent—never combined into an artificial single pollution score. Instead, they feed into a shared <strong>Environmental Intervention Optimisation Engine</strong>.
-            </p>
-            <pre className="p-4 rounded-xl bg-[#07120F] border border-emerald-900/70 text-xs sm:text-sm text-teal-300 overflow-x-auto">
-{`AquaTrace  ─┐
-MethaneMap ─┼── Environmental Intelligence ── Intervention Optimisation
-MineRegen  ─┘`}
-            </pre>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-[#0F241F] border border-emerald-900/70 space-y-4">
-            <div className="flex items-center gap-2 text-teal-300 font-semibold text-sm">
-              <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
-              <span>Shared Intervention Optimisation Engine</span>
-            </div>
-            <ul className="space-y-2 text-sm text-slate-300 list-disc pl-5">
-              <li>Multi-criteria decision analysis (MCDA) across urgency, expected impact, evidence confidence and feasibility.</li>
-              <li>Transparent intervention costs and documented rating basis.</li>
-              <li>Budget-constrained 0/1 knapsack selection with clear reasons for every selected and unselected action.</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Evidence & Scientific Transparency */}
-      <section id="evidence" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <div className="flex items-center gap-2 text-teal-300 text-sm font-semibold">
-            <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-            <span>Scientific Transparency</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">Every Result Carries an Evidence Class</h2>
-          <p className="text-sm text-slate-300">
-            TerraSentinel clearly distinguishes direct measurements from derived calculations, model estimates and demonstration data.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { cls: 'OBSERVED', desc: 'Directly available measurements or observations.', color: 'border-sky-700/70 text-sky-300' },
-            { cls: 'DERIVED', desc: 'Results calculated from available observations.', color: 'border-teal-700/70 text-teal-300' },
-            { cls: 'MODELLED', desc: 'Results estimated using analytical or predictive models.', color: 'border-purple-700/70 text-purple-300' },
-            { cls: 'SYNTHETIC', desc: 'Demonstration or testing data, clearly labelled.', color: 'border-amber-700/70 text-amber-300' },
-          ].map((e) => (
-            <div key={e.cls} className={`p-5 rounded-xl bg-[#0F241F] border ${e.color} space-y-2`}>
-              <div className="text-xs font-bold tracking-wider">{e.cls}</div>
-              <p className="text-sm text-slate-300">{e.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. How TerraSentinel Works */}
-      <section id="how-it-works" className="bg-[#0C1E1A] border-y border-emerald-950 py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">How TerraSentinel Works</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              '1. Select an environmental region.',
-              '2. Retrieve or provide available environmental data.',
-              '3. Analyse environmental conditions.',
-              '4. Identify patterns, anomalies and potential risks.',
-              '5. Evaluate possible interventions.',
-              '6. Prioritise actions within available budgets.',
-            ].map((step) => (
-              <div key={step} className="p-4 rounded-xl bg-[#0F241F] border border-emerald-900/70 text-sm font-medium text-slate-200">
-                {step}
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button type="button" onClick={() => enterApp('public')} className="btn-primary px-5 py-2.5">
+                  Open the dashboard
+                </button>
+                <button type="button" onClick={() => enterApp('technical')} className="btn rounded-md border border-white/50 px-5 py-2.5 text-white hover:border-white hover:bg-white/10">
+                  Open with technical detail
+                </button>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </div>
+          }
+        />
 
-      {/* 6. Final CTA */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 py-24 text-center space-y-6">
-        <h2 className="text-2xl sm:text-4xl font-bold text-white">
-          One Platform. Connected Environmental Intelligence. Prioritized Action.
-        </h2>
-        <button
-          type="button"
-          onClick={() => enterApp('public')}
-          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold bg-teal-700 hover:bg-teal-600 text-white transition-colors"
-        >
-          <span>Enter TerraSentinel</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </section>
+        {/* What each module checks, and what it cannot tell you */}
+        <section id="modules" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16 sm:px-6">
+          <div>
+            <h2 className="text-3xl font-bold">What each module checks</h2>
+          </div>
+          <div className="mt-8 overflow-hidden rounded-md border border-line bg-surface">
+            <div className="hidden grid-cols-[180px_1fr_1fr] gap-6 border-b border-line px-5 py-2.5 text-sm font-medium text-muted md:grid">
+              <span>Module</span>
+              <span>What it checks</span>
+              <span>What it cannot tell you</span>
+            </div>
+            {MODULE_ORDER.map((key) => {
+              const m = MODULES[key]
+              return (
+                <Link
+                  key={key}
+                  to={m.path}
+                  className="group grid gap-2 border-b border-line px-5 py-5 last:border-b-0 hover:bg-paper md:grid-cols-[180px_1fr_1fr] md:gap-6"
+                  style={{ boxShadow: `inset 4px 0 0 ${m.color}` }}
+                >
+                  <div>
+                    <div className="font-display text-lg font-bold group-hover:underline" style={{ fontStretch: '88%' }}>
+                      {m.name}
+                    </div>
+                    <div className={`text-sm font-medium ${m.text}`}>{m.subject}</div>
+                  </div>
+                  <p className="text-sm leading-relaxed text-ink">{m.measures}</p>
+                  <p className="text-sm leading-relaxed text-muted">{m.limitation}</p>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Why the modules are never merged */}
+        <section className="border-t border-line bg-surface">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-2">
+            <div>
+              <h2 className="text-3xl font-bold">Why there is no single pollution score</h2>
+              <p className="mt-4 leading-relaxed text-muted">
+                Nitrate in a well, methane over a landfill and lost vegetation on a mine are measured
+                in different units with different levels of certainty. Adding them into one number would
+                hide that. Each module keeps its own result; they only meet when the fixes they suggest
+                are compared for funding.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-lg font-bold">Each fix is scored on</h3>
+              <dl className="mt-3 divide-y divide-line border-y border-line text-sm">
+                {[
+                  ['Urgency', 'How soon harm is likely if nothing is done.'],
+                  ['Impact', 'How much the fix is expected to reduce the problem.'],
+                  ['Confidence', 'How strong the evidence behind it is.'],
+                  ['Feasibility', 'How practical it is to carry out.'],
+                ].map(([term, desc]) => (
+                  <div key={term} className="grid grid-cols-[110px_1fr] gap-4 py-3">
+                    <dt className="font-semibold">{term}</dt>
+                    <dd className="text-muted">{desc}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-sm text-muted">
+                You set how much each one counts. Every fix that is left out shows the reason.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Evidence classes */}
+        <section id="evidence" className="border-t border-line">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <h2 className="text-3xl font-bold">Every result says where it came from</h2>
+            <p className="mt-3 max-w-2xl leading-relaxed text-muted">
+              Results carry one of four labels, so a measured value is never mistaken for an estimate.
+            </p>
+            <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+              {EVIDENCE.map((e) => (
+                <div key={e.cls} className="border-t-2 border-ink pt-3">
+                  <dt className="font-display text-lg font-bold" style={{ fontStretch: '88%' }}>{e.cls}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-muted">{e.desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* The ranking process is a real sequence, so it is a numbered list */}
+        <section id="ranking" className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <h2 className="text-3xl font-bold">How a ranking is made</h2>
+            <ol className="mt-8 list-decimal gap-x-12 pl-5 marker:font-semibold marker:text-muted sm:columns-2">
+              {STEPS.map((step) => (
+                <li key={step} className="break-inside-avoid pb-3 pl-2 leading-relaxed">{step}</li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted sm:px-6">
+          <span>Built by Team NullVector. The demo regions use synthetic data.</span>
+          <button type="button" onClick={() => enterApp('public')} className="link">
+            Open the dashboard
+          </button>
+        </div>
+      </footer>
     </div>
   )
 }
