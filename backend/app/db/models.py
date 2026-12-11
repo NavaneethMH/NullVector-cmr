@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from geoalchemy2 import Geometry
-from sqlalchemy import BigInteger, Column, Date, DateTime, Float, ForeignKey, Integer, JSON, Numeric, SmallInteger, Text
+from sqlalchemy import BigInteger, Column, Date, DateTime, Float, ForeignKey, Integer, JSON, Numeric, SmallInteger, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase
 
 
@@ -112,3 +112,17 @@ class IngestionJob(Base):
     error = Column(Text)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class LandcoverLabel(Base):
+    """One person's land-cover label for one MineRegen candidate point."""
+    __tablename__ = "landcover_label"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    point_id = Column(Text, nullable=False, index=True)
+    label = Column(Text, nullable=False)
+    labeller_sub = Column(Text, nullable=False, index=True)
+    labeller_role = Column(Text, nullable=False)
+    imagery = Column(Text)
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (UniqueConstraint("point_id", "labeller_sub", name="uq_label_point_labeller"),)

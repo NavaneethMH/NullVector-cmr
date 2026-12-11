@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { API_BASE, apiFetch } from '../api/client'
@@ -304,6 +305,12 @@ export function MineRegen() {
               <div><dt className="inline font-semibold text-ink">After: </dt><dd className="inline">{data.date_after} ({data.cloud_pct_after}% cloud)</dd></div>
               <div><dt className="inline font-semibold text-ink">Processing: </dt><dd className="inline">{data.processing}</dd></div>
             </dl>
+          )}
+          {mode === 'technical' && (
+            <p className="text-sm">
+              <Link to="/mineregen/labelling" className="link">Help label land cover</Link>
+              <span className="text-muted"> for the land-cover model (needs verified labels before it can be trained).</span>
+            </p>
           )}
         </>
       )}

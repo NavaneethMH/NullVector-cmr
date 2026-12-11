@@ -16,6 +16,7 @@ import { MineRegen } from './pages/MineRegen'
 import { Optimise } from './pages/Optimise'
 import { Overview } from './pages/Overview'
 import { Trends } from './pages/Trends'
+import { Labelling } from './pages/Labelling'
 import { Register } from './pages/Register'
 import { TerraScan } from './pages/TerraScan'
 import { Welcome } from './pages/Welcome'
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/aquatrace" element={<ProtectedRoute><Layout><AquaTrace /></Layout></ProtectedRoute>} />
             <Route path="/methanemap" element={<ProtectedRoute><Layout><MethaneMap /></Layout></ProtectedRoute>} />
             <Route path="/mineregen" element={<ProtectedRoute><Layout><MineRegen /></Layout></ProtectedRoute>} />
+            <Route path="/mineregen/labelling" element={<ProtectedRoute><Layout><Labelling /></Layout></ProtectedRoute>} />
             <Route path="/trends" element={<ProtectedRoute><Layout><Trends /></Layout></ProtectedRoute>} />
             <Route path="/optimise" element={<ProtectedRoute><Layout><Optimise /></Layout></ProtectedRoute>} />
             <Route path="/terrascan" element={<ProtectedRoute><Layout><TerraScan /></Layout></ProtectedRoute>} />
