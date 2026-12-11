@@ -7,9 +7,15 @@ outside service; everything else ran for real.
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend unit and API | `cd backend && pytest -q` | 113 passed |
+| Backend unit and API | `cd backend && pytest -q` | 114 passed |
 | Frontend type check and build | `cd frontend && npm run build` | passed |
 | Browser, as a new user | `cd frontend && node --test e2e/*.test.mjs` (local build, API with `PUBLIC_READ_ONLY=1`, SQLite) | 26 of 26 passed |
+| Browser, against the live site | `E2E_URL=https://terrasentinel-zeta.vercel.app node --test e2e/*.test.mjs` | 26 of 26 passed |
+
+**Incident during this round:** the first deploy of these changes failed to start (all API requests
+returned errors for about 10 minutes) because `requests` was imported but not listed in
+`requirements.txt`; locally it was installed through other tools. Fixed, and `test_dependencies.py`
+now fails whenever the app imports an undeclared package.
 
 ## 2. What the tests cover
 

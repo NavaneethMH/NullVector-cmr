@@ -68,9 +68,9 @@ Status words: **Done** (works and is tested), **Partial** (works, with a stated 
 
 ## Tests (run on 11 December 2026)
 
-- Backend: `pytest -q` → **113 passed**
+- Backend: `pytest -q` → **114 passed**
 - Frontend: `npm run build` → passed
-- Browser walkthrough as a new user (`frontend/e2e`, local build): **26 of 26 passed**
+- Browser walkthrough as a new user (`frontend/e2e`): **26 of 26 passed** locally and against the live site
 
 See `VALIDATION-REPORT.md` for what each test covers and which outside services were mocked.
 
