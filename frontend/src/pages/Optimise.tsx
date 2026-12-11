@@ -5,6 +5,10 @@ import { ErrorState, LoadingState } from '../components/States'
 import { useMode } from '../context/ModeContext'
 import { Evidence, Intervention } from '../types'
 import { MODULES, moduleName } from '../lib/modules'
+import { BudgetAnalysis, inr } from '../components/BudgetAnalysis'
+import { CountUp } from '../components/motion/CountUp'
+
+const PRESETS = [1000000, 2500000, 5000000]
 
 interface AllocateResponse {
   budget: number
@@ -130,6 +134,19 @@ export function Optimise() {
               onChange={(e) => setBudget(Math.max(0, Number(e.target.value)))}
               className="w-full field tabular-nums"
             />
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Quick budgets">
+              {PRESETS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setBudget(p)}
+                  aria-pressed={budget === p}
+                  className={`btn rounded-full px-3 py-1 text-xs ${budget === p ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:border-ink/40 hover:text-ink'}`}
+                >
+                  {inr(p)}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="pt-4 border-t border-line">
@@ -161,14 +178,14 @@ export function Optimise() {
           <div className="pt-4 border-t border-line space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted">Allocated</span>
-              <strong className="tabular-nums">₹{result.total_cost.toLocaleString('en-IN')}</strong>
+              <strong>₹<CountUp value={result.total_cost} /></strong>
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Left over</span>
-              <strong className="tabular-nums">₹{result.remaining_budget.toLocaleString('en-IN')}</strong>
+              <strong>₹<CountUp value={result.remaining_budget} /></strong>
             </div>
             <div className="w-full bg-line h-2 rounded-sm overflow-hidden">
-              <div className="bg-accent h-full" style={{ width: `${pctUsed}%` }} />
+              <div className="bg-accent h-full transition-[width] duration-500 ease-out" style={{ width: `${pctUsed}%` }} />
             </div>
             {result.module_breakdown && (
               <div className="pt-2 space-y-1">
@@ -231,6 +248,8 @@ export function Optimise() {
         </div>
       </div>
 
+      <BudgetAnalysis allocation={result} weights={weights} onPickBudget={setBudget} />
+
       {/* Saved scenarios */}
       <section className="space-y-4 border-t border-line pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -273,7 +292,7 @@ export function Optimise() {
                 type="button"
                 onClick={() => setInspected(sc)}
                 aria-pressed={inspected?.id === sc.id}
-                className={`text-left p-3.5 rounded-md border bg-white ${
+                className={`lift text-left p-3.5 rounded-md border bg-white ${
                   inspected?.id === sc.id ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-ink/40'
                 }`}
               >

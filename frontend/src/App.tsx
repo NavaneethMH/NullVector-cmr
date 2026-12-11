@@ -1,11 +1,14 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { TopBar } from './components/TopBar'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { LoadingState } from './components/States'
 import { AuthProvider } from './context/AuthContext'
 import { ModeProvider } from './context/ModeContext'
 import { RegionProvider } from './context/RegionContext'
+import { LiveFeedProvider } from './context/LiveFeedContext'
+import { LiveToasts } from './components/LiveToasts'
+import { TopoBackground } from './components/motion/TopoBackground'
 import { About } from './pages/About'
 import { AquaTrace } from './pages/AquaTrace'
 import { Login } from './pages/Login'
@@ -20,10 +23,14 @@ import { Welcome } from './pages/Welcome'
 const Map3D = lazy(() => import('./pages/Map3D').then((m) => ({ default: m.Map3D })))
 
 function Layout({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation()
   return (
-    <div className="min-h-screen bg-paper">
+    // `isolate` keeps the contour background above the page colour but behind content
+    <div className="relative isolate min-h-screen bg-paper">
+      <TopoBackground />
       <TopBar />
-      <main>{children}</main>
+      <main key={pathname} className="page-enter">{children}</main>
+      <LiveToasts />
     </div>
   )
 }
@@ -33,6 +40,7 @@ export default function App() {
       <AuthProvider>
       <RegionProvider>
       <ModeProvider>
+      <LiveFeedProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Welcome />} />
@@ -60,6 +68,7 @@ export default function App() {
           />
         </Routes>
       </BrowserRouter>
+    </LiveFeedProvider>
     </ModeProvider>
     </RegionProvider>
     </AuthProvider>

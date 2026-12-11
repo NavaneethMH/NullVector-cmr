@@ -1,6 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useMode } from '../context/ModeContext'
 import { MODULES, ModuleKey } from '../lib/modules'
+import { DescentHero } from '../components/hero/DescentHero'
+import { CursorTrail } from '../components/motion/CursorTrail'
+import { Reveal } from '../components/motion/Reveal'
 
 const MODULE_ORDER: ModuleKey[] = ['aquatrace', 'methanemap', 'mineregen']
 
@@ -31,39 +34,50 @@ export function Welcome() {
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="border-b border-line">
+      <CursorTrail />
+      <header className="absolute inset-x-0 top-0 z-20">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <span className="font-display text-lg font-bold" style={{ fontStretch: '88%' }}>
+          <span className="font-display text-lg font-bold text-white" style={{ fontStretch: '88%' }}>
             TerraSentinel
           </span>
           <nav className="flex items-center gap-5 text-sm">
-            <a href="#evidence" className="hidden text-muted hover:text-ink sm:inline">Evidence</a>
-            <a href="#ranking" className="hidden text-muted hover:text-ink sm:inline">How ranking works</a>
-            <Link to="/login" className="font-semibold text-accent hover:underline">Sign in</Link>
+            <a href="#modules" className="nav-underline hidden text-white/75 hover:text-white sm:inline">Modules</a>
+            <a href="#evidence" className="nav-underline hidden text-white/75 hover:text-white sm:inline">Evidence</a>
+            <a href="#ranking" className="nav-underline hidden text-white/75 hover:text-white sm:inline">How ranking works</a>
+            <Link to="/login" className="btn rounded-md border border-white/40 px-3 py-1.5 text-white hover:border-white hover:bg-white/10">Sign in</Link>
           </nav>
         </div>
       </header>
 
       <main>
-        {/* Opening: what the product checks, and what it cannot tell you */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
-          <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.05] sm:text-6xl" style={{ fontStretch: '78%' }}>
-            Groundwater, landfill methane and mine land, each checked on its own terms
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
-            TerraSentinel looks at three kinds of environmental damage separately, says how far each
-            result can be trusted, and ranks which fixes to fund first.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={() => enterApp('public')} className="btn-primary px-5 py-2.5">
-              Open the dashboard
-            </button>
-            <button type="button" onClick={() => enterApp('technical')} className="btn-secondary px-5 py-2.5">
-              Open with technical detail
-            </button>
-          </div>
+        <DescentHero
+          intro={
+            <div className="text-white">
+              <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.05] text-white sm:text-6xl" style={{ fontStretch: '78%' }}>
+                Groundwater, landfill methane and mine land, each checked on its own terms
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/80">
+                TerraSentinel looks at three kinds of environmental damage separately, says how far each
+                result can be trusted, and ranks which fixes to fund first.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button type="button" onClick={() => enterApp('public')} className="btn-primary px-5 py-2.5">
+                  Open the dashboard
+                </button>
+                <button type="button" onClick={() => enterApp('technical')} className="btn rounded-md border border-white/50 px-5 py-2.5 text-white hover:border-white hover:bg-white/10">
+                  Open with technical detail
+                </button>
+              </div>
+            </div>
+          }
+        />
 
-          <div className="mt-14 overflow-hidden rounded-md border border-line bg-white">
+        {/* What each module checks, and what it cannot tell you */}
+        <section id="modules" className="mx-auto max-w-6xl scroll-mt-4 px-4 py-16 sm:px-6">
+          <Reveal>
+            <h2 className="text-3xl font-bold">What each module checks</h2>
+          </Reveal>
+          <Reveal className="mt-8 overflow-hidden rounded-md border border-line bg-white" delay={80}>
             <div className="hidden grid-cols-[180px_1fr_1fr] gap-6 border-b border-line px-5 py-2.5 text-sm font-medium text-muted md:grid">
               <span>Module</span>
               <span>What it checks</span>
@@ -75,8 +89,8 @@ export function Welcome() {
                 <Link
                   key={key}
                   to={m.path}
-                  className="group grid gap-2 border-b border-line px-5 py-5 last:border-b-0 hover:bg-paper md:grid-cols-[180px_1fr_1fr] md:gap-6"
-                  style={{ boxShadow: `inset 4px 0 0 ${m.color}` }}
+                  className="row-slide group grid gap-2 border-b border-line px-5 py-5 last:border-b-0 hover:bg-paper md:grid-cols-[180px_1fr_1fr] md:gap-6"
+                  style={{ boxShadow: `inset 4px 0 0 ${m.color}`, ['--row-color' as string]: m.color }}
                 >
                   <div>
                     <div className="font-display text-lg font-bold group-hover:underline" style={{ fontStretch: '88%' }}>
@@ -89,13 +103,13 @@ export function Welcome() {
                 </Link>
               )
             })}
-          </div>
+          </Reveal>
         </section>
 
         {/* Why the modules are never merged */}
         <section className="border-t border-line bg-white">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-2">
-            <div>
+            <Reveal>
               <h2 className="text-3xl font-bold">Why there is no single pollution score</h2>
               <p className="mt-4 leading-relaxed text-muted">
                 Nitrate in a well, methane over a landfill and lost vegetation on a mine are measured
@@ -103,8 +117,8 @@ export function Welcome() {
                 hide that. Each module keeps its own result; they only meet when the fixes they suggest
                 are compared for funding.
               </p>
-            </div>
-            <div>
+            </Reveal>
+            <Reveal delay={120}>
               <h3 className="text-lg font-bold">Each fix is scored on</h3>
               <dl className="mt-3 divide-y divide-line border-y border-line text-sm">
                 {[
@@ -122,7 +136,7 @@ export function Welcome() {
               <p className="mt-3 text-sm text-muted">
                 You set how much each one counts. Every fix that is left out shows the reason.
               </p>
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -134,11 +148,11 @@ export function Welcome() {
               Results carry one of four labels, so a measured value is never mistaken for an estimate.
             </p>
             <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
-              {EVIDENCE.map((e) => (
-                <div key={e.cls} className="border-t-2 border-ink pt-3">
+              {EVIDENCE.map((e, i) => (
+                <Reveal key={e.cls} className="border-t-2 border-ink pt-3" delay={i * 90}>
                   <dt className="font-display text-lg font-bold" style={{ fontStretch: '88%' }}>{e.cls}</dt>
                   <dd className="mt-1 text-sm leading-relaxed text-muted">{e.desc}</dd>
-                </div>
+                </Reveal>
               ))}
             </dl>
           </div>
@@ -149,8 +163,8 @@ export function Welcome() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 className="text-3xl font-bold">How a ranking is made</h2>
             <ol className="mt-8 list-decimal gap-x-12 pl-5 marker:font-semibold marker:text-muted sm:columns-2">
-              {STEPS.map((step) => (
-                <li key={step} className="break-inside-avoid pb-3 pl-2 leading-relaxed">{step}</li>
+              {STEPS.map((step, i) => (
+                <Reveal as="li" key={step} className="break-inside-avoid pb-3 pl-2 leading-relaxed" delay={i * 70}>{step}</Reveal>
               ))}
             </ol>
           </div>

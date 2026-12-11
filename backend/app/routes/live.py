@@ -74,9 +74,16 @@ async def websocket_status(websocket: WebSocket):
     await websocket.accept()
     _WS_CLIENTS.append(websocket)
     try:
+        # The socket only pushes changes. Clients load the current job list from
+        # GET /api/live/jobs, so the socket still works when no database is set up.
         await websocket.send_json({"event": "connected", "last_refresh": None, "jobs": []})
         while True:
-            await websocket.receive_text()
+            # Clients send "ping" every so often; answering lets them spot a dead connection
+            text = await websocket.receive_text()
+            if text == "ping":
+                await websocket.send_json({"event": "pong"})
     except WebSocketDisconnect:
+        pass
+    finally:
         if websocket in _WS_CLIENTS:
             _WS_CLIENTS.remove(websocket)

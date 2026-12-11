@@ -5,6 +5,9 @@ import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
+import { useRegion } from '../context/RegionContext'
+import { LiveActivity } from '../components/LiveActivity'
+import { Reveal } from '../components/motion/Reveal'
 import { MODULES, evidenceLabel, moduleName } from '../lib/modules'
 import { Evidence, Intervention } from '../types'
 
@@ -21,6 +24,7 @@ interface OverviewData {
 
 export function Overview() {
   const { mode } = useMode()
+  const { siteFor } = useRegion()
   const [data, setData] = useState<OverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -87,11 +91,12 @@ export function Overview() {
           <EvidenceBadge evidence={data.evidence} />
         </div>
 
-        <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-3">
-          {cards.map((c) => {
+        <div className="grid gap-4 md:grid-cols-3">
+          {cards.map((c, i) => {
             const m = MODULES[c.key]
             return (
-              <Link key={c.key} to={m.path} className="group bg-white p-5 hover:bg-paper" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
+              <Reveal key={c.key} delay={i * 80}>
+              <Link to={m.path} className="lift group block h-full rounded-md border border-line bg-white p-5" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-semibold group-hover:underline">{m.name}</span>
                   <span className={`text-sm ${m.text}`}>{m.subject}</span>
@@ -103,9 +108,12 @@ export function Overview() {
                 <p className="mt-2 text-sm leading-relaxed text-muted">{c.text}</p>
                 {differs(c.cls) && <p className="mt-2 text-xs font-semibold">{evidenceLabel(c.cls)} data</p>}
               </Link>
+              </Reveal>
             )
           })}
         </div>
+
+        <LiveActivity region={siteFor('mineregen')} />
 
         <section>
           <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-2">
