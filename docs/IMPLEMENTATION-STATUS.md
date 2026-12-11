@@ -1,17 +1,20 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 2 — Clean-up and Validation (completed)
-- **Next permitted phase**: Phase 3 — Pilot Implementation (awaiting user approval)
+- **Current phase**: Phase 3 — Pilot Implementation (code & schema ready; external partner/DB pending)
+- **Next permitted phase**: Phase 4 — Scale-up (awaiting user approval)
 - **Latest pushed branch**: `main`
-- **Latest commit hash**: pending Phase 2 commit
-- **Deployment status**: Local MVP + Phase 2 validation verified
+- **Latest commit hash**: pending Phase 3 commit
+- **Deployment status**: Local MVP + Phase 2 & 3 verified
 
-## Completed Tasks (Phase 2)
-- Implemented validated Technical-user CSV upload (`POST /api/aquatrace/upload`) with 5 MB limit, column validation, and coordinate bounds checks
-- Added Technical-mode CSV upload UI in `frontend/src/pages/AquaTrace.tsx`
-- Added `backend/tests/test_validation.py` covering IDW LOO validation, methane sufficiency, and CSV upload edge cases
-- Created `docs/VALIDATION-REPORT.md` documenting real-data availability, scientific validation, and expert-feedback blockers
+## Completed Tasks (Phase 3)
+- Added SQLAlchemy + GeoAlchemy2 ORM models (`backend/app/db/models.py`) and PostGIS migration DDL (`backend/app/db/migrations/001_initial_postgis.sql`)
+- Added STAC ingestion interface & credential checks (`backend/app/ingestion/stac_ingest.py`)
+- Added Phase 3 tests (`backend/tests/test_phase3.py`)
+- Created `docs/PILOT-PLAN.md`
 
-## Test Results (Phase 2)
-- `backend`: `pytest -q` -> 18 passed
-- `frontend`: `npm run build` (`tsc -b && vite build`) -> passed
+## Test Results (Phase 3)
+- `backend`: `pytest -q` -> 21 passed
+- `frontend`: `npm run build` -> passed
+
+## Blockers
+- Live PostgreSQL/PostGIS instance, Copernicus/GEE credentials, and external pilot partner outreach are not available in this environment.
