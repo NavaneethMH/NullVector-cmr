@@ -1,6 +1,6 @@
 # TerraSentinel Implementation Status
 
-- **Current phase**: Phase 3 Infrastructure Stage 3 — Persistent Storage Migration (completed)
+- **Current phase**: Stage 3.5 — PostgreSQL/PostGIS Integration Validation (live DB BLOCKED; unit tests passed)
 - **Next permitted phase**: Production Pilot / External Integration (awaiting user approval)
 - **Latest pushed branch**: `main`
 - **Latest commit hash**: pending Phase 3 extensions commit
