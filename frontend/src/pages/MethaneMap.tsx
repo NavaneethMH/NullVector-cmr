@@ -57,8 +57,8 @@ export function MethaneMap() {
     }).addTo(map)
 
     L.geoJSON(data.site_geojson, {
-      style: { color: '#0F766E', weight: 2, fillOpacity: 0.15 },
-      pointToLayer: (_, latlng) => L.circleMarker(latlng, { radius: 7, color: '#B91C1C', fillColor: '#B91C1C', fillOpacity: 0.9 }),
+      style: { color: '#A85B12', weight: 2, fillOpacity: 0.12 },
+      pointToLayer: (_, latlng) => L.circleMarker(latlng, { radius: 7, color: '#ffffff', weight: 2, fillColor: '#1B2622', fillOpacity: 1 }),
     }).addTo(map)
 
     mapRef.current = map
@@ -74,56 +74,58 @@ export function MethaneMap() {
   return (
     <div>
       <SyntheticBanner show={data.evidence.class === 'SYNTHETIC'} />
-      <div className="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-5 space-y-3">
-          <div ref={mapElRef} className="w-full h-[380px] rounded-xl border border-slate-200 z-10" />
-          <div className="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-600">
-            Red marker: landfill location. Teal box: ~5.5 × 7 km satellite pixel footprint.
-          </div>
+          <div ref={mapElRef} className="w-full h-[380px] rounded-md border border-line z-10" />
+          <p className="text-sm text-muted">
+            The dark dot is the landfill. The shaded box is one satellite pixel, about 5.5 × 7 km, which is the smallest area the satellite can tell apart.
+          </p>
         </div>
 
-        <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 space-y-4">
+        <div className="lg:col-span-7 panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h1 className="text-xl font-bold text-slate-900">MethaneMap</h1>
-              <p className="text-xs text-slate-500">{data.name}</p>
+              <h1 className="text-2xl font-bold">MethaneMap</h1>
+              <p className="text-sm text-muted">{data.name}</p>
             </div>
             <EvidenceBadge evidence={data.evidence} />
           </div>
 
           {!data.sufficient_data && (
-            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <div className="px-3 py-2 rounded-sm border-l-4 border-methane bg-[#FBF1DC] text-sm text-[#6B3D0A]">
               Too few satellite observations ({data.valid_days} valid days) for a reliable trend.
             </div>
           )}
 
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted">
             {mode === 'public'
               ? `Unusual methane levels were seen on ${data.anomaly_count} days out of ${data.valid_days} measured. This is a signal to investigate, not proof of a leak.`
               : `Detected ${data.anomaly_count} potential anomaly days out of ${data.valid_days} valid observation days (${data.total_days}-day period).`}
           </p>
 
+          <div>
+          <p className="text-xs text-muted">Methane concentration (XCH4, ppb) per valid day. <span className="text-methane" aria-hidden="true">▲</span> Flagged day, well above the recent {data.method.window_days}-day pattern</p>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.series}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
-                <Tooltip />
+                <CartesianGrid stroke="#E7EAE7" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#58635E' }} tickLine={false} axisLine={{ stroke: '#D9DED9' }} minTickGap={24} />
+                <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11, fill: '#58635E' }} tickLine={false} axisLine={false} width={48} />
+                <Tooltip contentStyle={{ border: '1px solid #D9DED9', borderRadius: 4, fontSize: 12 }} />
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="xch4_ppb"
-                  stroke="#374151"
-                  strokeWidth={2}
+                  stroke="#1B2622"
+                  strokeWidth={1.5}
                   dot={(props: { cx?: number; cy?: number; payload?: MethanePoint }) => {
                     if (!props.payload?.anomaly || props.cx === undefined || props.cy === undefined) {
-                      return <circle key={props.payload?.date} cx={props.cx} cy={props.cy} r={2} fill="#374151" />
+                      return <circle key={props.payload?.date} cx={props.cx} cy={props.cy} r={2} fill="#1B2622" />
                     }
                     return (
                       <polygon
                         key={props.payload.date}
                         points={`${props.cx},${props.cy - 6} ${props.cx - 5},${props.cy + 4} ${props.cx + 5},${props.cy + 4}`}
-                        fill="#B91C1C"
+                        fill="#A85B12"
                       />
                     )
                   }}
@@ -131,11 +133,12 @@ export function MethaneMap() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          </div>
 
           {mode === 'technical' && (
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-              <div><span className="font-semibold">Method:</span> {data.method.name} (window = {data.method.window_days} days, z &gt; {data.method.z_threshold})</div>
-              <div><span className="font-semibold">Limitations:</span> {data.evidence.limitations}</div>
+            <div className="note space-y-1">
+              <div><span className="font-semibold text-ink">Method:</span> {data.method.name} (window = {data.method.window_days} days, z &gt; {data.method.z_threshold})</div>
+              <div><span className="font-semibold text-ink">Limitations:</span> {data.evidence.limitations}</div>
             </div>
           )}
         </div>

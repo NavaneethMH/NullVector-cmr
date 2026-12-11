@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-import { MotionConfig, motion } from 'framer-motion'
 import { TopBar } from './components/TopBar'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { LoadingState } from './components/States'
@@ -22,22 +21,15 @@ const Map3D = lazy(() => import('./pages/Map3D').then((m) => ({ default: m.Map3D
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-paper">
       <TopBar />
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-      >
-        {children}
-      </motion.div>
+      <main>{children}</main>
     </div>
   )
 }
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
       <AuthProvider>
       <RegionProvider>
       <ModeProvider>
@@ -58,9 +50,10 @@ export default function App() {
             path="*"
             element={
               <Layout>
-                <div className="max-w-lg mx-auto p-8 text-center space-y-3">
-                  <h1 className="text-xl font-bold">Page not found</h1>
-                  <Link to="/overview" className="text-sm text-teal-700 underline">Return to Overview</Link>
+                <div className="max-w-lg mx-auto px-4 py-16 space-y-3">
+                  <h1 className="text-2xl font-bold">This page does not exist</h1>
+                  <p className="text-muted">Check the address, or go back to the overview.</p>
+                  <Link to="/overview" className="link">Go to overview</Link>
                 </div>
               </Layout>
             }
@@ -70,6 +63,5 @@ export default function App() {
     </ModeProvider>
     </RegionProvider>
     </AuthProvider>
-    </MotionConfig>
   )
 }

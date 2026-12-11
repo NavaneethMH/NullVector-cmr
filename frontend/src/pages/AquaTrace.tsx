@@ -28,10 +28,15 @@ interface IdwResponse {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  WITHIN: '#2563EB',
-  ABOVE_ACCEPTABLE: '#F59E0B',
-  ABOVE_PERMISSIBLE: '#B91C1C',
-  NOT_MEASURED: '#9CA3AF',
+  WITHIN: '#1D6AA8',
+  ABOVE_ACCEPTABLE: '#D08A1E',
+  ABOVE_PERMISSIBLE: '#A61B1B',
+  NOT_MEASURED: '#9AA39E',
+}
+
+// How parameter codes from the API should be shown
+const PARAM_LABEL: Record<string, string> = {
+  ph: 'pH', tds: 'TDS', nitrate: 'Nitrate', fluoride: 'Fluoride', arsenic: 'Arsenic', lead: 'Lead',
 }
 
 export function AquaTrace() {
@@ -81,11 +86,11 @@ export function AquaTrace() {
       const marker = L.circleMarker([w.lat, w.lon], {
         radius: 8,
         color: '#ffffff',
-        weight: 1.5,
+        weight: 2,
         fillColor: STATUS_COLOR[w.worst_status] || '#9CA3AF',
-        fillOpacity: 0.9,
+        fillOpacity: 1,
       }).addTo(map)
-      marker.bindTooltip(`${w.well_id}: ${w.worst_status}`)
+      marker.bindTooltip(`Well ${w.well_id}`)
       marker.on('click', () => setSelectedWell(w))
     })
 
@@ -111,8 +116,8 @@ export function AquaTrace() {
         style: (feature) => {
           const v = Number(feature?.properties?.value ?? 0)
           const t = (v - minV) / (maxV - minV || 1)
-          const color = t > 0.66 ? '#B91C1C' : t > 0.33 ? '#F59E0B' : '#2563EB'
-          return { stroke: false, fillColor: color, fillOpacity: 0.28 }
+          const color = t > 0.66 ? '#A61B1B' : t > 0.33 ? '#D08A1E' : '#1D6AA8'
+          return { stroke: false, fillColor: color, fillOpacity: 0.18 }
         },
       }).addTo(map)
     }
@@ -159,59 +164,62 @@ export function AquaTrace() {
   return (
     <div>
       <SyntheticBanner show={data.evidence.class === 'SYNTHETIC'} />
-      <div className="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 space-y-3">
-          <div ref={mapElRef} className="w-full h-[420px] rounded-xl border border-slate-200 z-10" />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
+          <div ref={mapElRef} className="w-full h-[420px] rounded-md border border-line z-10" />
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-full inline-block" style={{ background: '#2563EB' }} /> Within</span>
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-full inline-block" style={{ background: '#F59E0B' }} /> Above acceptable</span>
-              <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-full inline-block" style={{ background: '#B91C1C' }} /> Above permissible</span>
+              {(['WITHIN', 'ABOVE_ACCEPTABLE', 'ABOVE_PERMISSIBLE'] as const).map((st) => (
+                <span key={st} className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-full inline-block ring-2 ring-white" style={{ background: STATUS_COLOR[st] }} aria-hidden="true" />
+                  {st === 'WITHIN' ? 'Within limit' : st === 'ABOVE_ACCEPTABLE' ? 'Above acceptable' : 'Above permissible'}
+                </span>
+              ))}
             </div>
-            <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer">
+            <label className="inline-flex items-center gap-2 font-medium text-ink cursor-pointer">
               <input type="checkbox" checked={showIdw} onChange={(e) => setShowIdw(e.target.checked)} />
-              Show IDW estimate layer (MODELLED)
+              Shade estimated levels between wells (modelled)
             </label>
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 space-y-4">
+        <div className="lg:col-span-5 panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h1 className="text-xl font-bold text-slate-900">AquaTrace</h1>
-              <p className="text-xs text-slate-500">Checked against {data.limits_source}</p>
+              <h1 className="text-2xl font-bold">AquaTrace</h1>
+              <p className="text-sm text-muted">Checked against {data.limits_source}</p>
             </div>
             <EvidenceBadge evidence={data.evidence} />
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+          <div className="note">
             Nearby groundwater measurements do <strong>not</strong> certify household drinking-water safety.
           </div>
 
           {selectedWell && (
-            <div className="space-y-3 border-t border-slate-100 pt-3">
+            <div className="space-y-3 border-t border-line pt-4">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-900">Well {selectedWell.well_id}</span>
+                <h2 className="text-lg font-bold">Well {selectedWell.well_id}</h2>
                 <StatusChip status={selectedWell.worst_status} />
               </div>
-              <p className="text-sm text-slate-700">{selectedWell.summary_public}</p>
+              <p className="text-sm text-ink">{selectedWell.summary_public}</p>
 
               {mode === 'technical' && (
                 <div className="space-y-3">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-xs border-collapse">
+                    <table className="w-full text-sm border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 text-left text-slate-500">
+                        <tr className="border-b border-ink text-left text-muted">
                           <th className="py-1.5">Parameter</th>
                           <th className="py-1.5">Value</th>
                           <th className="py-1.5">Limit</th>
                           <th className="py-1.5">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 tabular-nums">
+                      <tbody className="divide-y divide-line tabular-nums">
                         {selectedWell.flags.map((f) => (
                           <tr key={f.parameter}>
-                            <td className="py-1.5 font-medium uppercase">{f.parameter}</td>
+                            <td className="py-1.5 font-medium">{PARAM_LABEL[f.parameter] ?? f.parameter}</td>
                             <td className="py-1.5">
                               {f.value === null ? 'Not measured' : `${f.value} ${selectedWell.units[f.parameter] || ''}`}
                             </td>
@@ -223,12 +231,12 @@ export function AquaTrace() {
                     </table>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-xs">
-                    <div className="font-semibold text-slate-800">IDW Interpolation Controls (MODELLED)</div>
+                  <div className="note space-y-2">
+                    <div className="font-semibold text-ink">Estimated layer (inverse distance weighting, modelled)</div>
                     <div className="flex flex-wrap gap-3 items-center">
                       <label className="flex items-center gap-1.5">
-                        Param:
-                        <select value={idwParam} onChange={(e) => setIdwParam(e.target.value)} className="border border-slate-300 rounded px-2 py-1 bg-white">
+                        Parameter
+                        <select value={idwParam} onChange={(e) => setIdwParam(e.target.value)} className="field w-auto py-1">
                           <option value="nitrate">Nitrate</option>
                           <option value="tds">TDS</option>
                           <option value="fluoride">Fluoride</option>
@@ -236,13 +244,13 @@ export function AquaTrace() {
                         </select>
                       </label>
                       <label className="flex items-center gap-1.5">
-                        Power ({idwPower}):
+                        Power {idwPower}
                         <input type="range" min={1} max={3} step={0.5} value={idwPower} onChange={(e) => setIdwPower(Number(e.target.value))} />
                       </label>
                     </div>
                     {idwData && (
-                      <div className="text-slate-600">
-                        LOO MAE: <strong>{idwData.validation.mae} {idwData.unit}</strong> ({idwData.wells_used} wells)
+                      <div className="text-muted">
+                        Leave-one-out mean absolute error: <strong>{idwData.validation.mae} {idwData.unit}</strong> ({idwData.wells_used} wells)
                       </div>
                     )}
                   </div>
@@ -251,16 +259,16 @@ export function AquaTrace() {
                     <button
                       type="button"
                       onClick={downloadCsv}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800"
+                      className="btn-primary"
                     >
-                      Download Wells CSV
+                      Download wells as CSV
                     </button>
-                    <label className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700 text-teal-800 hover:bg-teal-50 cursor-pointer">
-                      Upload Wells CSV
+                    <label className="btn-secondary cursor-pointer">
+                      Upload wells CSV
                       <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" />
                     </label>
                   </div>
-                  {uploadError && <p className="text-xs text-red-700">{uploadError}</p>}
+                  {uploadError && <p className="text-sm text-[#A61B1B]" role="alert">{uploadError}</p>}
                 </div>
               )}
             </div>

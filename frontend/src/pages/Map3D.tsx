@@ -59,7 +59,7 @@ export function Map3D() {
             id: 'mine-boundary-fill',
             type: 'fill-extrusion',
             source: 'mine-boundary',
-            paint: { 'fill-extrusion-color': '#0F766E', 'fill-extrusion-height': 80, 'fill-extrusion-opacity': 0.35 },
+            paint: { 'fill-extrusion-color': '#4A7A2B', 'fill-extrusion-height': 80, 'fill-extrusion-opacity': 0.35 },
           })
         }
         if (methaneRes.ok) {
@@ -69,7 +69,7 @@ export function Map3D() {
             id: 'methane-pixel-fill',
             type: 'fill',
             source: 'methane-site',
-            paint: { 'fill-color': '#B45309', 'fill-opacity': 0.25 },
+            paint: { 'fill-color': '#A85B12', 'fill-opacity': 0.25 },
           })
         }
         if (aquaRes.ok) {
@@ -87,7 +87,7 @@ export function Map3D() {
             id: 'aqua-wells-circle',
             type: 'circle',
             source: 'aqua-wells',
-            paint: { 'circle-radius': 6, 'circle-color': '#2563EB', 'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff' },
+            paint: { 'circle-radius': 6, 'circle-color': '#1D6AA8', 'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff' },
           })
         }
       } catch {
@@ -119,17 +119,17 @@ export function Map3D() {
   }, [showAqua, showMethane, showMine])
 
   return (
-    <div className="max-w-7xl mx-auto p-4 space-y-3">
+    <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">3D GIS & Multi-Region View</h1>
-          <p className="text-sm text-slate-600">MapLibre GL JS with AWS Terrain DEM. All 3 demo regions remain clearly labelled SYNTHETIC.</p>
+          <h1 className="text-3xl font-bold">3D map</h1>
+          <p className="mt-1 text-muted">All three demo regions on terrain, with height exaggerated 1.5×. The regions use synthetic data.</p>
         </div>
         <select
           aria-label="Select region"
           value={selectedSiteId}
           onChange={(e) => setSelectedSiteId(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white"
+          className="field w-auto"
         >
           {sites.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
@@ -137,22 +137,23 @@ export function Map3D() {
         </select>
       </div>
 
-      <div className="flex flex-wrap gap-4 text-xs bg-white p-3 rounded-lg border border-slate-200">
+      <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <legend className="sr-only">Layers</legend>
         <label className="inline-flex items-center gap-1.5 cursor-pointer">
           <input type="checkbox" checked={showAqua} onChange={(e) => setShowAqua(e.target.checked)} />
-          AquaTrace Wells (SYNTHETIC)
+          <span className="h-3 w-3 rounded-full bg-water" aria-hidden="true" /> AquaTrace wells
         </label>
         <label className="inline-flex items-center gap-1.5 cursor-pointer">
           <input type="checkbox" checked={showMethane} onChange={(e) => setShowMethane(e.target.checked)} />
-          MethaneMap Pixel (~5.5×7 km)
+          <span className="h-3 w-3 rounded-sm bg-methane/60" aria-hidden="true" /> MethaneMap pixel (about 5.5 × 7 km)
         </label>
         <label className="inline-flex items-center gap-1.5 cursor-pointer">
           <input type="checkbox" checked={showMine} onChange={(e) => setShowMine(e.target.checked)} />
-          MineRegen Boundary
+          <span className="h-3 w-3 rounded-sm bg-land/60" aria-hidden="true" /> MineRegen boundary
         </label>
-      </div>
+      </fieldset>
 
-      <div ref={containerRef} className="w-full h-[500px] rounded-xl border border-slate-200 overflow-hidden" />
+      <div ref={containerRef} className="w-full h-[500px] rounded-md border border-line overflow-hidden" />
     </div>
   )
 }

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useMode } from '../context/ModeContext'
 import { LiveStatusBadge } from './LiveStatusBadge'
@@ -10,80 +12,113 @@ const NAV = [
   { to: '/mineregen', label: 'MineRegen' },
   { to: '/optimise', label: 'Optimise' },
   { to: '/terrascan', label: 'TerraScan' },
-  { to: '/map3d', label: '3D GIS' },
+  { to: '/map3d', label: '3D map' },
   { to: '/about', label: 'About' },
 ]
 
-export function TopBar() {
+function ModeToggle() {
   const { mode, setMode } = useMode()
+  const option = (value: 'public' | 'technical', label: string) => (
+    <button
+      type="button"
+      aria-pressed={mode === value}
+      onClick={() => setMode(value)}
+      className={`px-2.5 py-1 text-xs font-semibold rounded ${
+        mode === value ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+      }`}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <div className="inline-flex rounded-md border border-line bg-white p-0.5" role="group" aria-label="Level of detail">
+      {option('public', 'Simple')}
+      {option('technical', 'Technical')}
+    </div>
+  )
+}
+
+export function TopBar() {
   const { role, isDemoMode, logout } = useAuth()
   const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const handleLogout = async () => {
     await logout()
     navigate('/login')
   }
 
+  // Active page gets an underline in the accent colour instead of a filled pill
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `whitespace-nowrap border-b-2 py-4 text-sm font-medium ${
+      isActive ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
+    }`
+
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-4 overflow-x-auto">
-          <NavLink to="/overview" className="font-bold text-teal-800 text-base shrink-0">
+    <header className="sticky top-0 z-[1000] border-b border-line bg-white">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
+        <div className="flex items-center gap-7">
+          <NavLink to="/overview" className="font-display text-lg font-bold text-ink" style={{ fontStretch: '88%' }}>
             TerraSentinel
           </NavLink>
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="hidden items-center gap-5 xl:flex" aria-label="Main">
             {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `px-2.5 py-1.5 rounded-md font-medium whitespace-nowrap ${
-                    isActive ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-slate-100'
-                  }`
-                }
-              >
+              <NavLink key={item.to} to={item.to} className={linkClass}>
                 {item.label}
               </NavLink>
             ))}
           </nav>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="hidden items-center gap-3 xl:flex">
           <LiveStatusBadge />
-          <div className="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100" role="group" aria-label="User mode">
-          <button
-            type="button"
-            aria-pressed={mode === 'public'}
-            onClick={() => setMode('public')}
-            className={`px-2.5 py-1 text-xs font-semibold rounded-md ${
-              mode === 'public' ? 'bg-teal-700 text-white' : 'text-slate-700'
-            }`}
-          >
-            Public
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === 'technical'}
-            onClick={() => setMode('technical')}
-            className={`px-2.5 py-1 text-xs font-semibold rounded-md ${
-              mode === 'technical' ? 'bg-teal-700 text-white' : 'text-slate-700'
-            }`}
-          >
-            Technical
-          </button>
-          </div>
-          <span className="hidden md:inline-block text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 capitalize">
+          <ModeToggle />
+          <span className="text-xs text-muted capitalize">
             {role}{isDemoMode ? ' (demo)' : ''}
           </span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="px-2.5 py-1 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 border border-slate-200"
-          >
+          <button type="button" onClick={handleLogout} className="text-sm font-medium text-muted hover:text-ink">
             Sign out
           </button>
         </div>
+
+        <button
+          type="button"
+          className="xl:hidden inline-flex items-center gap-1.5 text-sm font-medium"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          Menu
+        </button>
       </div>
+
+      {menuOpen && (
+        <div id="mobile-menu" className="border-t border-line px-4 pb-4 xl:hidden">
+          <nav className="grid grid-cols-2 gap-x-4 sm:grid-cols-4" aria-label="Main">
+            {NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  `py-2.5 text-sm font-medium ${isActive ? 'text-accent underline underline-offset-4' : 'text-ink'}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+            <ModeToggle />
+            <LiveStatusBadge />
+            <span className="text-xs text-muted capitalize">{role}{isDemoMode ? ' (demo)' : ''}</span>
+            <button type="button" onClick={handleLogout} className="ml-auto text-sm font-medium text-muted hover:text-ink">
+              Sign out
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   )
 }

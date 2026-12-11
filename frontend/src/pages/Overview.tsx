@@ -5,6 +5,7 @@ import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
+import { MODULES, evidenceLabel, moduleName } from '../lib/modules'
 import { Evidence, Intervention } from '../types'
 
 interface OverviewData {
@@ -37,87 +38,94 @@ export function Overview() {
 
   const { aquatrace, methanemap, mineregen } = data.modules
 
+  // Only label a module's data class if it differs from the page-level label
+  const differs = (cls: string) => cls !== data.evidence.class
+
+  const cards = [
+    {
+      key: 'aquatrace' as const,
+      figure: `${aquatrace.exceeding_wells} of ${aquatrace.total_wells}`,
+      unit: 'wells',
+      cls: aquatrace.evidence_class,
+      text: mode === 'public'
+        ? 'Wells with at least one reading above the drinking-water limit.'
+        : `Wells exceeding a BIS IS 10500:2012 permissible limit (${aquatrace.unit}).`,
+    },
+    {
+      key: 'methanemap' as const,
+      figure: `${methanemap.anomaly_count} of ${methanemap.valid_days}`,
+      unit: 'days',
+      cls: methanemap.evidence_class,
+      text: mode === 'public'
+        ? 'Days with unusually high methane over the landfill. A reason to check, not proof of a leak.'
+        : `Potential anomaly days out of ${methanemap.valid_days} valid observation days (${methanemap.unit}).`,
+    },
+    {
+      key: 'mineregen' as const,
+      figure: `${mineregen.loss_ha}`,
+      unit: 'ha lost',
+      cls: mineregen.evidence_class,
+      text: mode === 'public'
+        ? `Hectares that lost green cover inside the mine. ${mineregen.gain_ha} ha gained cover.`
+        : `NDVI loss ${mineregen.loss_ha} ha, gain ${mineregen.gain_ha} ha (${mineregen.unit}).`,
+    },
+  ]
+
   return (
     <div>
       <SyntheticBanner show={data.evidence.class === 'SYNTHETIC'} />
-      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Overview Dashboard</h1>
-            <p className="text-sm text-slate-600">
+            <h1 className="text-3xl font-bold">Overview</h1>
+            <p className="mt-1 max-w-2xl text-muted">
               {mode === 'public'
-                ? 'Three separate environmental checks for our demonstration regions, plus top-ranked actions.'
-                : 'Module-specific metrics in native units (never combined into a single pollution score).'}
+                ? 'Three separate checks on the demo regions, and the fixes ranked highest for funding.'
+                : 'Module metrics in their own units. They are never combined into a single score.'}
             </p>
           </div>
           <EvidenceBadge evidence={data.evidence} />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link to="/aquatrace" className="block p-5 bg-white rounded-xl border border-slate-200 hover:border-teal-700 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-teal-800">AquaTrace</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">{aquatrace.evidence_class}</span>
-            </div>
-            <div className="text-2xl font-bold text-slate-900">{aquatrace.exceeding_wells} / {aquatrace.total_wells}</div>
-            <p className="text-sm text-slate-600">
-              {mode === 'public'
-                ? 'Wells above drinking-water limits in the demo region.'
-                : `Wells exceeding BIS IS 10500:2012 (${aquatrace.unit}).`}
-            </p>
-            <div className="text-xs font-semibold text-teal-700">Open AquaTrace →</div>
-          </Link>
-
-          <Link to="/methanemap" className="block p-5 bg-white rounded-xl border border-slate-200 hover:border-teal-700 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-teal-800">MethaneMap</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">{methanemap.evidence_class}</span>
-            </div>
-            <div className="text-2xl font-bold text-slate-900">{methanemap.anomaly_count} / {methanemap.valid_days}</div>
-            <p className="text-sm text-slate-600">
-              {mode === 'public'
-                ? 'Unusual methane days observed in the landfill area (signal to check, not proof).'
-                : `Potential anomaly days out of ${methanemap.valid_days} valid days (${methanemap.unit}).`}
-            </p>
-            <div className="text-xs font-semibold text-teal-700">Open MethaneMap →</div>
-          </Link>
-
-          <Link to="/mineregen" className="block p-5 bg-white rounded-xl border border-slate-200 hover:border-teal-700 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-teal-800">MineRegen</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">{mineregen.evidence_class}</span>
-            </div>
-            <div className="text-2xl font-bold text-slate-900">{mineregen.loss_ha} ha lost</div>
-            <p className="text-sm text-slate-600">
-              {mode === 'public'
-                ? `About ${mineregen.loss_ha} hectares lost green cover; ${mineregen.gain_ha} ha gained.`
-                : `NDVI loss: ${mineregen.loss_ha} ha · gain: ${mineregen.gain_ha} ha (${mineregen.unit}).`}
-            </p>
-            <div className="text-xs font-semibold text-teal-700">Open MineRegen →</div>
-          </Link>
+        <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-3">
+          {cards.map((c) => {
+            const m = MODULES[c.key]
+            return (
+              <Link key={c.key} to={m.path} className="group bg-white p-5 hover:bg-paper" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold group-hover:underline">{m.name}</span>
+                  <span className={`text-sm ${m.text}`}>{m.subject}</span>
+                </div>
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="font-display text-4xl font-bold tabular-nums" style={{ fontStretch: '80%' }}>{c.figure}</span>
+                  <span className="text-muted">{c.unit}</span>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{c.text}</p>
+                {differs(c.cls) && <p className="mt-2 text-xs font-semibold">{evidenceLabel(c.cls)} data</p>}
+              </Link>
+            )
+          })}
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Top Recommended Interventions</h2>
-            <Link to="/optimise" className="text-sm font-semibold text-teal-700 hover:underline">
-              Adjust budget & weights →
-            </Link>
+        <section>
+          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-2">
+            <h2 className="text-xl font-bold">Highest-ranked fixes</h2>
+            <Link to="/optimise" className="link text-sm">Change budget or priorities</Link>
           </div>
-          <div className="divide-y divide-slate-100">
+          <ol className="divide-y divide-line">
             {data.top_interventions.map((it) => (
-              <div key={it.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+              <li key={it.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
                 <div>
-                  <div className="font-medium text-slate-900 text-sm">{it.name}</div>
-                  <div className="text-xs text-slate-600">{it.module} · {it.reason}</div>
+                  <div className="font-medium">{it.name}</div>
+                  <div className="text-sm text-muted">
+                    <span className={MODULES[it.module as keyof typeof MODULES]?.text}>{moduleName(it.module)}</span>. {it.reason}
+                  </div>
                 </div>
-                <div className="text-sm font-semibold text-slate-900 tabular-nums">
-                  ₹{it.cost_inr.toLocaleString('en-IN')}
-                </div>
-              </div>
+                <div className="font-semibold tabular-nums">₹{it.cost_inr.toLocaleString('en-IN')}</div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </section>
       </div>
     </div>
   )

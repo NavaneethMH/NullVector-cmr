@@ -56,7 +56,7 @@ export function MineRegen() {
     }).addTo(map)
 
     L.geoJSON(data.boundary, {
-      style: { color: '#111827', weight: 2, fillOpacity: 0 },
+      style: { color: '#1B2622', weight: 2, fillOpacity: 0 },
     }).addTo(map)
 
     mapRef.current = map
@@ -82,64 +82,66 @@ export function MineRegen() {
   return (
     <div>
       <SyntheticBanner show={data.evidence.class === 'SYNTHETIC'} />
-      <div className="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 space-y-3">
-          <div ref={mapElRef} className="w-full h-[400px] rounded-xl border border-slate-200 z-10" />
-          <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div ref={mapElRef} className="w-full h-[400px] rounded-md border border-line z-10" />
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <div className="flex items-center gap-3">
               {(['ndvi_before', 'ndvi_after', 'change'] as LayerKey[]).map((k) => (
                 <label key={k} className="inline-flex items-center gap-1 cursor-pointer font-medium">
                   <input type="radio" name="layer" checked={layer === k} onChange={() => setLayer(k)} />
-                  {k === 'ndvi_before' ? 'NDVI Before' : k === 'ndvi_after' ? 'NDVI After' : 'Change Map'}
+                  {k === 'ndvi_before' ? 'Vegetation before' : k === 'ndvi_after' ? 'Vegetation after' : 'Change'}
                 </label>
               ))}
             </div>
             <label className="inline-flex items-center gap-2">
-              Opacity:
+              Overlay strength
               <input type="range" min={0.1} max={1} step={0.1} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
             </label>
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 space-y-4">
+        <div className="lg:col-span-5 panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h1 className="text-xl font-bold text-slate-900">MineRegen</h1>
-              <p className="text-xs text-slate-500">{data.name}</p>
+              <h1 className="text-2xl font-bold">MineRegen</h1>
+              <p className="text-sm text-muted">{data.name}</p>
             </div>
             <EvidenceBadge evidence={data.evidence} />
           </div>
 
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted">
             {mode === 'public'
               ? `About ${data.stats.loss_ha} hectares lost green cover between ${data.date_before.slice(0, 4)} and ${data.date_after.slice(0, 4)}, while ${data.stats.gain_ha} hectares gained cover.`
-              : `NDVI change (${data.date_before} → ${data.date_after}) inside mine boundary.`}
+              : `NDVI change from ${data.date_before} to ${data.date_after} inside the mine boundary.`}
           </p>
 
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="font-semibold" style={{ color: '#B45309' }}>Loss</span>
-              <span className="tabular-nums font-semibold">{data.stats.loss_ha} ha</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="font-semibold text-slate-600">No change</span>
-              <span className="tabular-nums font-semibold">{data.stats.no_change_ha} ha</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="font-semibold" style={{ color: '#0E7490' }}>Gain</span>
-              <span className="tabular-nums font-semibold">{data.stats.gain_ha} ha</span>
-            </div>
-          </div>
+          <dl className="divide-y divide-line border-y border-line text-sm">
+            {[
+              { label: 'Lost green cover', value: data.stats.loss_ha, swatch: '#B45309' },
+              { label: 'No change', value: data.stats.no_change_ha, swatch: '#D9DED9' },
+              { label: 'Gained green cover', value: data.stats.gain_ha, swatch: '#0E7490' },
+            ].map((row) => (
+              <div key={row.label} className="flex justify-between py-2">
+                <dt className="inline-flex items-center gap-2">
+                  {/* Swatch colours match the change-map image */}
+                  <span className="h-3 w-3 rounded-sm" style={{ background: row.swatch }} aria-hidden="true" />
+                  {row.label}
+                </dt>
+                <dd className="tabular-nums font-semibold">{row.value} ha</dd>
+              </div>
+            ))}
+          </dl>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+          <div className="note">
             Vegetation recovery does <strong>not</strong> prove that soil or groundwater is safe.
           </div>
 
           {mode === 'technical' && (
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-              <div><span className="font-semibold">Before:</span> {data.date_before} (Cloud: {data.cloud_pct_before}%)</div>
-              <div><span className="font-semibold">After:</span> {data.date_after} (Cloud: {data.cloud_pct_after}%)</div>
-              <div><span className="font-semibold">Processing:</span> {data.processing}</div>
+            <div className="note space-y-1">
+              <div><span className="font-semibold text-ink">Before:</span> {data.date_before} ({data.cloud_pct_before}% cloud)</div>
+              <div><span className="font-semibold text-ink">After:</span> {data.date_after} ({data.cloud_pct_after}% cloud)</div>
+              <div><span className="font-semibold text-ink">Processing:</span> {data.processing}</div>
             </div>
           )}
         </div>

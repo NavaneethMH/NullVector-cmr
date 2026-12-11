@@ -4,6 +4,7 @@ import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState, LoadingState } from '../components/States'
 import { useMode } from '../context/ModeContext'
 import { Evidence, Intervention } from '../types'
+import { MODULES, moduleName } from '../lib/modules'
 
 interface AllocateResponse {
   budget: number
@@ -60,7 +61,7 @@ export function Optimise() {
   const handleSaveScenario = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!scenarioName.trim()) {
-      setSaveMsg('Please enter a scenario name.')
+      setSaveMsg('Give the scenario a name to save it.')
       return
     }
     setSaving(true)
@@ -74,7 +75,7 @@ export function Optimise() {
       setScenarioName('')
       setSaveMsg(`Saved "${saved.name}".`)
     } catch (err) {
-      setSaveMsg(err instanceof Error ? err.message : 'Failed to save scenario.')
+      setSaveMsg(err instanceof Error ? err.message : 'The scenario could not be saved. Try again.')
     } finally {
       setSaving(false)
     }
@@ -101,76 +102,80 @@ export function Optimise() {
   const pctUsed = result.budget > 0 ? Math.min(100, Math.round((result.total_cost / result.budget) * 100)) : 0
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Intervention Optimisation Engine</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-3xl font-bold">Choose which fixes to fund</h1>
+          <p className="mt-1 max-w-2xl text-muted">
             {mode === 'public'
-              ? 'Adjust the available budget and priorities to see which environmental actions fit best.'
-              : 'Weighted-sum MCDA + 0/1 Knapsack across all three modules.'}
+              ? 'Set a budget and say what matters most. The list updates to show the fixes that do the most within it.'
+              : 'Weighted-sum MCDA scoring, then 0/1 knapsack selection across all three modules.'}
           </p>
         </div>
         <EvidenceBadge evidence={result.evidence} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div className="lg:col-span-4 panel p-5 space-y-5 lg:sticky lg:top-20 lg:self-start">
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1">
-              Available Budget (INR)
+            <label htmlFor="budget" className="label">
+              Budget (₹)
             </label>
             <input
+              id="budget"
               type="number"
               min={0}
               step={50000}
               value={budget}
               onChange={(e) => setBudget(Math.max(0, Number(e.target.value)))}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums"
+              className="w-full field tabular-nums"
             />
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-slate-100">
-            <div className="text-sm font-semibold text-slate-800">Priority Weights</div>
+          <div className="pt-4 border-t border-line">
+          <fieldset className="space-y-3">
+            <legend className="mb-1 text-sm font-semibold text-ink">How much each factor counts</legend>
             {(['urgency', 'impact', 'confidence', 'feasibility'] as const).map((k) => (
               <div key={k} className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span className="capitalize font-medium text-slate-700">{k}</span>
-                  <span className="tabular-nums text-slate-500">
+                <div className="flex justify-between text-sm">
+                  <label htmlFor={`w-${k}`} className="capitalize font-medium text-ink">{k}</label>
+                  <span className="tabular-nums text-muted">
                     {weights[k]} ({Math.round((result.normalised_weights[k] || 0) * 100)}%)
                   </span>
                 </div>
                 <input
+                  id={`w-${k}`}
                   type="range"
                   min={0}
                   max={5}
                   step={1}
                   value={weights[k]}
                   onChange={(e) => setWeights({ ...weights, [k]: Number(e.target.value) })}
-                  className="w-full"
+                  className="w-full accent-[#1E5A44]"
                 />
               </div>
             ))}
+          </fieldset>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
+          <div className="pt-4 border-t border-line space-y-2 text-sm">
             <div className="flex justify-between">
-              <span>Total cost:</span>
+              <span className="text-muted">Allocated</span>
               <strong className="tabular-nums">₹{result.total_cost.toLocaleString('en-IN')}</strong>
             </div>
             <div className="flex justify-between">
-              <span>Remaining budget:</span>
+              <span className="text-muted">Left over</span>
               <strong className="tabular-nums">₹{result.remaining_budget.toLocaleString('en-IN')}</strong>
             </div>
-            <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
-              <div className="bg-teal-700 h-full" style={{ width: `${pctUsed}%` }} />
+            <div className="w-full bg-line h-2 rounded-sm overflow-hidden">
+              <div className="bg-accent h-full" style={{ width: `${pctUsed}%` }} />
             </div>
             {result.module_breakdown && (
               <div className="pt-2 space-y-1">
-                <div className="font-semibold text-slate-700">Module Breakdown</div>
+                <div className="font-semibold text-ink">By module</div>
                 {Object.entries(result.module_breakdown).map(([mod, info]) => (
-                  <div key={mod} className="flex justify-between text-slate-600">
-                    <span className="capitalize">{mod} ({info.count})</span>
+                  <div key={mod} className="flex justify-between text-muted">
+                    <span>{moduleName(mod)} ({info.count})</span>
                     <span className="tabular-nums">₹{info.cost_inr.toLocaleString('en-IN')}</span>
                   </div>
                 ))}
@@ -181,83 +186,85 @@ export function Optimise() {
 
         <div className="lg:col-span-8 space-y-4">
           {result.message && (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+            <div className="px-4 py-3 rounded-sm border-l-4 border-methane bg-[#FBF1DC] text-sm text-[#6B3D0A]">
               {result.message}
             </div>
           )}
 
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h2 className="text-base font-bold text-slate-900">
-              Selected Interventions ({result.selected.length})
+          <section>
+            <h2 className="text-xl font-bold border-b border-ink pb-2">
+              Funded ({result.selected.length})
             </h2>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {result.selected.map((it) => (
                 <div key={it.id} className="py-3 space-y-1">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span className="font-semibold text-sm text-slate-900">{it.name}</span>
-                    <span className="text-sm font-bold text-teal-800 tabular-nums">₹{it.cost_inr.toLocaleString('en-IN')}</span>
+                    <span className="font-semibold text-sm text-ink">{it.name}</span>
+                    <span className="text-sm font-semibold tabular-nums">₹{it.cost_inr.toLocaleString('en-IN')}</span>
                   </div>
-                  <div className="text-xs text-slate-600">
-                    {it.module} · Score: <strong>{it.score}</strong> · {it.reason}
+                  <div className="text-xs text-muted">
+                    <span className={MODULES[it.module as keyof typeof MODULES]?.text}>{moduleName(it.module)}</span>, score {it.score}. {it.reason}
                   </div>
                   {mode === 'technical' && (
-                    <div className="text-xs text-slate-500">Basis: {it.basis}</div>
+                    <div className="text-xs text-muted">Basis: {it.basis}</div>
                   )}
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h2 className="text-base font-bold text-slate-700">
-              Not Selected ({result.not_selected.length})
+          <section>
+            <h2 className="text-xl font-bold border-b border-ink pb-2">
+              Not funded ({result.not_selected.length})
             </h2>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {result.not_selected.map((it) => (
-                <div key={it.id} className="py-2.5 flex flex-wrap justify-between gap-2 text-xs text-slate-600">
+                <div key={it.id} className="py-2.5 flex flex-wrap justify-between gap-2 text-sm text-muted">
                   <div>
-                    <span className="font-medium text-slate-800">{it.name}</span> — {it.reason}
+                    <span className="font-medium text-ink">{it.name}</span>. {it.reason}
                   </div>
                   <span className="tabular-nums">₹{it.cost_inr.toLocaleString('en-IN')}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </div>
       </div>
 
-      {/* Saved Scenarios Section */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      {/* Saved scenarios */}
+      <section className="space-y-4 border-t border-line pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Saved Scenarios</h2>
-            <p className="text-xs text-slate-600">Save the active budget and priority weights for comparison without altering the current run.</p>
+            <h2 className="text-xl font-bold">Saved scenarios</h2>
+            <p className="text-sm text-muted">Save this budget and these priorities so you can compare them with others later.</p>
           </div>
           <form onSubmit={handleSaveScenario} className="flex flex-wrap items-center gap-2">
+            <label htmlFor="scenario-name" className="sr-only">Scenario name</label>
             <input
+              id="scenario-name"
               type="text"
-              placeholder="Scenario name (e.g. 25L Balanced)"
+              placeholder="Name, e.g. 25 lakh balanced"
               value={scenarioName}
               onChange={(e) => setScenarioName(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+              className="field sm:w-64"
             />
             <button
               type="submit"
               disabled={saving}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-60"
+              className="btn-primary"
             >
-              {saving ? 'Saving...' : 'Save Scenario'}
+              {saving ? 'Saving…' : 'Save scenario'}
             </button>
           </form>
         </div>
-        {saveMsg && <p className="text-xs text-teal-800">{saveMsg}</p>}
+        {saveMsg && <p className="text-sm text-muted" role="status">{saveMsg}</p>}
 
         {scenariosLoading ? (
-          <p className="text-xs text-slate-500">Loading saved scenarios...</p>
+          <p className="text-sm text-muted">Loading saved scenarios…</p>
         ) : scenariosError ? (
-          <p className="text-xs text-red-700">{scenariosError}</p>
+          <p className="text-sm text-[#A61B1B]">Saved scenarios could not be loaded. {scenariosError}</p>
         ) : scenarios.length === 0 ? (
-          <p className="text-xs text-slate-500">No saved scenarios yet.</p>
+          <p className="text-sm text-muted">Nothing saved yet. Name the current setup above and save it to compare later.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {scenarios.map((sc) => (
@@ -265,16 +272,17 @@ export function Optimise() {
                 key={sc.id}
                 type="button"
                 onClick={() => setInspected(sc)}
-                className={`text-left p-3.5 rounded-lg border transition-colors ${
-                  inspected?.id === sc.id ? 'border-teal-700 bg-teal-50/40' : 'border-slate-200 hover:border-teal-600'
+                aria-pressed={inspected?.id === sc.id}
+                className={`text-left p-3.5 rounded-md border bg-white ${
+                  inspected?.id === sc.id ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-ink/40'
                 }`}
               >
-                <div className="font-semibold text-sm text-slate-900">{sc.name}</div>
-                <div className="text-xs text-slate-600 mt-1 tabular-nums">
-                  Budget: ₹{sc.budget.toLocaleString('en-IN')} · Used: {sc.utilisation_pct}%
+                <div className="font-semibold text-sm text-ink">{sc.name}</div>
+                <div className="text-xs text-muted mt-1 tabular-nums">
+                  ₹{sc.budget.toLocaleString('en-IN')} budget, {sc.utilisation_pct}% used
                 </div>
-                <div className="text-xs text-slate-500 tabular-nums">
-                  {sc.selected_count} selected · Score: {sc.total_score}
+                <div className="text-xs text-muted tabular-nums">
+                  {sc.selected_count} fixes, total score {sc.total_score}
                 </div>
               </button>
             ))}
@@ -282,17 +290,17 @@ export function Optimise() {
         )}
 
         {inspected && (
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+          <div className="note space-y-1">
             <div className="flex justify-between">
-              <span className="font-bold text-slate-900">Inspected Scenario: {inspected.name}</span>
-              <button type="button" onClick={() => setInspected(null)} className="text-slate-500 hover:text-slate-800">Close</button>
+              <span className="font-semibold text-ink">{inspected.name}</span>
+              <button type="button" onClick={() => setInspected(null)} className="text-muted hover:text-ink">Close</button>
             </div>
-            <div className="text-slate-700 tabular-nums">
-              Budget: ₹{inspected.budget.toLocaleString('en-IN')} · Allocated: ₹{inspected.total_cost.toLocaleString('en-IN')} ({inspected.utilisation_pct}%) · Selected: {inspected.selected_count} · Total Score: {inspected.total_score}
+            <div className="text-muted tabular-nums">
+              ₹{inspected.total_cost.toLocaleString('en-IN')} of ₹{inspected.budget.toLocaleString('en-IN')} allocated ({inspected.utilisation_pct}%). {inspected.selected_count} fixes funded, total score {inspected.total_score}.
             </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }

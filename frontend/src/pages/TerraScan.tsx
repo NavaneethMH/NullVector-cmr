@@ -23,7 +23,7 @@ export function TerraScan() {
     e.preventDefault()
     setError(null)
     if (!file) {
-      setError('Please select a photograph first.')
+      setError('Choose a photo to screen.')
       return
     }
     const form = new FormData()
@@ -45,55 +45,61 @@ export function TerraScan() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 py-8 sm:px-6 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">TerraScan — Visual Field Screening</h1>
-        <p className="text-sm text-slate-600">
-          Upload a field photograph, confirm its location, and retrieve nearby environmental context. Photographs cannot measure methane or groundwater chemistry.
+        <h1 className="text-3xl font-bold">TerraScan</h1>
+        <p className="mt-1 text-muted">
+          Upload a photo from the field and confirm where it was taken. TerraScan describes what it can see and tells you
+          which monitored site is nearest.
         </p>
+        <p className="note mt-3">A photo cannot measure methane or groundwater chemistry. Use it to decide where to look, not as a result.</p>
       </div>
 
-      <form onSubmit={submit} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      <form onSubmit={submit} className="panel p-5 space-y-4">
         <div>
-          <label className="block text-sm font-medium text-slate-800 mb-1">Field Photograph (JPG, PNG, WEBP, max 10 MB)</label>
-          <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" />
+          <label htmlFor="ts-photo" className="label">Photo</label>
+          <input id="ts-photo" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block text-sm file:mr-3 file:rounded-md file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink hover:file:border-ink/40" />
+          <p className="mt-1 text-xs text-muted">JPG, PNG or WEBP, up to 10 MB.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block text-xs font-medium text-slate-700">
+          <label className="block text-sm font-medium text-ink">
             Latitude
-            <input type="text" value={lat} onChange={(e) => setLat(e.target.value)} className="mt-1 w-full border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+            <input type="text" value={lat} onChange={(e) => setLat(e.target.value)} className="field mt-1" />
           </label>
-          <label className="block text-xs font-medium text-slate-700">
+          <label className="block text-sm font-medium text-ink">
             Longitude
-            <input type="text" value={lon} onChange={(e) => setLon(e.target.value)} className="mt-1 w-full border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+            <input type="text" value={lon} onChange={(e) => setLon(e.target.value)} className="field mt-1" />
           </label>
         </div>
-        <label className="flex items-center gap-2 text-xs text-slate-800">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-          I confirm that these coordinates match the photograph location.
+          These coordinates are where the photo was taken.
         </label>
-        {error && <p className="text-xs text-red-700">{error}</p>}
-        <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white hover:bg-teal-800">
-          Run Visual Screening
+        {error && <p className="text-sm text-[#A61B1B]" role="alert">{error}</p>}
+        <button type="submit" className="btn-primary">
+          Screen photo
         </button>
       </form>
 
       {result && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div className="panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-lg font-bold text-slate-900">Screening Report: {result.filename}</h2>
+            <div>
+              <h2 className="text-xl font-bold">Screening result</h2>
+              <p className="text-sm text-muted">{result.filename}</p>
+            </div>
             <EvidenceBadge evidence={result.evidence} />
           </div>
           {result.nearest_site_context.site_id && (
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+            <div className="note">
               Nearest monitored site: <strong>{result.nearest_site_context.name}</strong> ({result.nearest_site_context.module}, {result.nearest_site_context.distance_km} km away)
             </div>
           )}
-          <div className="divide-y divide-slate-100 text-sm">
+          <div className="divide-y divide-line text-sm">
             {result.screening_indicators.map((ind) => (
-              <div key={ind.indicator} className="py-2">
-                <div className="font-semibold text-slate-800">{ind.indicator} — <span className="text-xs text-amber-800">{ind.status}</span></div>
-                <div className="text-xs text-slate-600">{ind.note}</div>
+              <div key={ind.indicator} className="py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold text-ink">{ind.indicator}</span> <span className="text-sm text-methane">{ind.status}</span></div>
+                <div className="text-sm text-muted">{ind.note}</div>
               </div>
             ))}
           </div>

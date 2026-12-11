@@ -1,14 +1,57 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/public-sans/wght.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #111827;
-  background-color: #ffffff;
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  /* Headings use semi-condensed Archivo, like the titles on a survey map sheet */
+  h1, h2, h3 {
+    @apply font-display text-ink;
+    font-stretch: 88%;
+    letter-spacing: -0.01em;
+  }
+
+  /* Native checkboxes, radios and sliders use the accent colour */
+  input {
+    accent-color: #1E5A44;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #1E5A44;
+    outline-offset: 2px;
+  }
 }
 
-*:focus-visible {
-  outline: 2px solid #0F766E;
-  outline-offset: 2px;
+@layer components {
+  /* Shared building blocks so every page uses the same buttons, panels and inputs */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-dark;
+  }
+  .btn-secondary {
+    @apply btn border border-ink/20 bg-white text-ink hover:border-ink/40;
+  }
+  .panel {
+    @apply rounded-md border border-line bg-white;
+  }
+  .field {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-ink;
+  }
+  .link {
+    @apply font-semibold text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent;
+  }
+  .note {
+    @apply rounded-md border-l-4 border-line bg-paper px-3 py-2 text-sm text-muted;
+  }
 }

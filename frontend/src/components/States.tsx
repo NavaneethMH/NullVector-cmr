@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export function LoadingState({ label = 'Loading environmental data...' }: { label?: string }) {
+export function LoadingState({ label = 'Loading data…' }: { label?: string }) {
   const [slow, setSlow] = useState(false)
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 3000)
@@ -8,11 +8,11 @@ export function LoadingState({ label = 'Loading environmental data...' }: { labe
   }, [])
 
   return (
-    <div className="p-6 space-y-3 animate-pulse">
-      <div className="h-5 bg-slate-200 rounded w-1/3" />
-      <div className="h-24 bg-slate-200 rounded w-full" />
-      <p className="text-xs text-slate-500">
-        {slow ? 'The server may be waking up…' : label}
+    <div className="space-y-3 p-6" role="status">
+      <div className="h-5 w-1/3 animate-pulse rounded bg-line motion-reduce:animate-none" />
+      <div className="h-24 w-full animate-pulse rounded bg-line motion-reduce:animate-none" />
+      <p className="text-sm text-muted">
+        {slow ? 'Still loading. The server may be starting up, which can take up to a minute.' : label}
       </p>
     </div>
   )
@@ -20,15 +20,11 @@ export function LoadingState({ label = 'Loading environmental data...' }: { labe
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="p-6 rounded-xl border border-red-200 bg-red-50 text-red-900 space-y-3">
-      <p className="text-sm font-medium">Can't reach the server: {message}</p>
+    <div className="space-y-3 rounded-md border border-[#E5B8B8] bg-[#FBEDED] p-5 text-[#7A1A1A]" role="alert">
+      <p className="text-sm"><strong className="font-semibold">Could not load this page.</strong> {message}</p>
       {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-700 text-white hover:bg-red-800"
-        >
-          Retry
+        <button type="button" onClick={onRetry} className="btn bg-[#A61B1B] px-3 py-1.5 text-white hover:bg-[#861515]">
+          Try again
         </button>
       )}
     </div>

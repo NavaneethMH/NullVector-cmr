@@ -20,17 +20,13 @@ export function LiveStatusBadge() {
     }
   }, [])
 
-  const cls =
-    status === 'live'
-      ? 'bg-teal-50 text-teal-800 border-teal-200'
-      : status === 'connecting'
-      ? 'bg-amber-50 text-amber-800 border-amber-200'
-      : 'bg-slate-100 text-slate-600 border-slate-200'
+  const dot = status === 'live' ? 'bg-land' : status === 'connecting' ? 'bg-methane' : 'bg-muted/50'
+  const label = status === 'live' ? 'Live updates on' : status === 'connecting' ? 'Connecting…' : 'Live updates off'
 
   return (
-    <span className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${status === 'live' ? 'bg-teal-600' : 'bg-slate-400'}`} />
-      {status === 'live' ? 'Live WS' : status === 'connecting' ? 'Connecting' : 'Offline'}
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
+      <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
+      {label}
     </span>
   )
 }
