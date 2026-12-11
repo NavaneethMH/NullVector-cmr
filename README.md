@@ -11,17 +11,34 @@ An environmental risk platform with three modules and one shared prioritisation 
 
 > **Status:** Planning stage. Nothing below is implemented yet.
 
-## Documents (read in this order)
+## Documents
 
-| # | Document | Who must read it |
+### Formal project documents
+| # | Document | Answers |
 |---|---|---|
-| 1 | [MVP Scope](docs/01-mvp-scope.md) | Everyone, first |
-| 2 | [API Contract](docs/02-api-contract.md) | Frontend + backend (agree on it in hour 1) |
-| 3 | [Data Sources](docs/03-data-sources.md) | Data/analysis members |
-| 4 | [Data File Formats](docs/04-data-formats.md) | Backend + analysis members |
-| 5 | [Optimisation Engine](docs/05-optimisation-engine.md) | Member 4 |
-| 6 | [Team Tasks & Timeline](docs/06-team-tasks.md) | Everyone |
-| 7 | [Demo Script & Judge Q&A](docs/07-demo-script.md) | Presenter |
+| 01 | [Product Requirements (PRD)](docs/01-PRD.md) | What and for whom? |
+| 02 | [Software Requirements Specification (SRS)](docs/02-SRS.md) | Exactly what must the software do? |
+| 03 | [Technical Requirements (TRD)](docs/03-TRD.md) | Which technologies, and why? |
+| 04 | [Business Model Canvas](docs/04-Business-Model-Canvas.md) | Who would pay, and why? |
+| 05 | [Application Flow](docs/05-Application-Flow.md) | Which screens, in what order? |
+| 06 | [System Architecture](docs/06-System-Architecture.md) | What are the parts and how do they connect? |
+| 07 | [Database Design](docs/07-Database-Design.md) | How is data stored (MVP files + future PostGIS)? |
+| 08 | [Backend API Specification](docs/08-Backend-API-Specification.md) | Every endpoint, input and output |
+| 09 | [AI/ML Technical Document](docs/09-AI-ML-Technical-Document.md) | Which methods, how validated, what limits |
+| 10 | [UI/UX Specification](docs/10-UI-UX-Specification.md) | How it looks and reads |
+| 11 | [Test Plan & Test Cases](docs/11-Test-Plan-and-Test-Cases.md) | How we know it works |
+| 12 | [Deployment & Configuration Guide](docs/12-Deployment-and-Configuration-Guide.md) | How to run and deploy it |
+| 13 | [Project Roadmap](docs/13-Project-Roadmap.md) | What happens when |
+
+### Hackathon working notes
+| Document | Use |
+|---|---|
+| [MVP Scope](docs/hackathon/mvp-scope.md) | What's in and out, read first |
+| [Data Sources](docs/hackathon/data-sources.md) | What to verify in the first 2 hours |
+| [Data File Formats](docs/hackathon/data-formats.md) | Exact CSV columns (single source of truth) |
+| [Optimisation Engine](docs/hackathon/optimisation-engine.md) | Beginner explanation + code |
+| [Team Tasks](docs/hackathon/team-tasks.md) | Hour-by-hour plan |
+| [Demo Script](docs/hackathon/demo-script.md) | 4-minute demo + judge Q&A |
 
 ## Planned folder layout
 

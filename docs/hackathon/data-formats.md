@@ -33,7 +33,7 @@ mine-1/
 ├── ndvi_after.tif          NDVI raster, date 2
 ├── ndvi_before.png         coloured image for the map
 ├── ndvi_after.png
-├── change.png              red = loss, green = gain, grey = no change
+├── change.png              brown = loss, teal-blue = gain, grey = no change (colour-blind safe; see doc 10)
 └── meta.json               dates, bounds, stats
 ```
 

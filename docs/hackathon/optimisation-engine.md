@@ -7,7 +7,7 @@ Given a list of possible actions with a cost and some 1–5 ratings, plus a budg
 ## Step 1: Score each intervention (MCDA, weighted sum)
 
 1. Convert each 1–5 rating to 0–1: `normalised = (rating - 1) / 4`
-2. Multiply by the user's weights (which must add up to 1) and add them:
+2. Multiply by the user's weights (the server rescales them so they add up to 1) and add them:
 
 ```
 score = w_urgency*urgency + w_impact*impact + w_confidence*confidence + w_feasibility*feasibility
