@@ -1,8 +1,14 @@
 from typing import Any, Dict
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-from sklearn.model_selection import GroupShuffleSplit
+
+def _sklearn():
+    try:
+        from sklearn.ensemble import RandomForestClassifier
+        from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+        from sklearn.model_selection import GroupShuffleSplit
+        return RandomForestClassifier, accuracy_score, classification_report, confusion_matrix, GroupShuffleSplit
+    except Exception as e:
+        raise RuntimeError("scikit-learn is required for this feature. Install backend requirements.") from e
 
 
 class TrainingBlocked(RuntimeError):
@@ -29,6 +35,7 @@ def train_landcover_rf(
     random_state: int = 42,
     min_per_class: int = 50,
 ) -> Dict[str, Any]:
+    RandomForestClassifier, accuracy_score, classification_report, confusion_matrix, GroupShuffleSplit = _sklearn()
     meta = validate_training_dataset(features, labels, min_per_class=min_per_class)
     splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=random_state)
     train_idx, test_idx = next(splitter.split(features, labels, groups=spatial_groups))

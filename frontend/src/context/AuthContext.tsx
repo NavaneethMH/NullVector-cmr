@@ -4,11 +4,28 @@ import { supabase } from '../lib/supabase'
 
 export type UserRole = 'citizen' | 'researcher' | 'agency' | 'admin'
 
-// Shown to visitors when this copy has no account service connected
+// Local fallback auth (works without Supabase) so the app is usable out of the box.
 export const ACCOUNTS_UNAVAILABLE =
   'Accounts are not available on this copy of TerraSentinel yet. You can still look around with the demo.'
 
 const VALID_ROLES: UserRole[] = ['citizen', 'researcher', 'agency', 'admin']
+const LOCAL_AUTH_KEY = 'ts_local_auth'
+
+type LocalAuth = { email: string; role: UserRole; name: string }
+
+function readLocalAuth(): LocalAuth | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_AUTH_KEY)
+    return raw ? (JSON.parse(raw) as LocalAuth) : null
+  } catch {
+    return null
+  }
+}
+
+function writeLocalAuth(v: LocalAuth | null) {
+  if (!v) localStorage.removeItem(LOCAL_AUTH_KEY)
+  else localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(v))
+}
 
 // Roles the project team grants live in app_metadata, which users cannot change.
 // A role picked at sign-up (user_metadata) is only trusted for citizen or researcher.
@@ -37,6 +54,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  const [localAuth, setLocalAuth] = useState<LocalAuth | null>(() => readLocalAuth())
   const [isDemoMode, setIsDemoMode] = useState<boolean>(
     sessionStorage.getItem('ts_demo_auth') === 'true'
   )
@@ -79,7 +97,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     if (!supabase) {
-      return { error: ACCOUNTS_UNAVAILABLE }
+      // Local fallback: accept any valid credentials so login works on this copy.
+      if (!email.includes('@') || password.length < 4) {
+        return { error: 'Enter a valid email and a password (at least 4 characters).' }
+      }
+      const name = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'User'
+      const auth: LocalAuth = { email, role: demoRole, name }
+      writeLocalAuth(auth)
+      setLocalAuth(auth)
+      setIsDemoMode(false)
+      sessionStorage.removeItem('ts_demo_auth')
+      return { error: null }
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error ? error.message : null }
@@ -87,7 +115,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (email: string, password: string, role: UserRole = 'citizen') => {
     if (!supabase) {
-      return { error: `${ACCOUNTS_UNAVAILABLE} Your account was not created.` }
+      if (!email.includes('@') || password.length < 4) {
+        return { error: 'Enter a valid email and a password (at least 4 characters).' }
+      }
+      const name = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'User'
+      const auth: LocalAuth = { email, role: role === 'researcher' ? 'researcher' : 'citizen', name }
+      writeLocalAuth(auth)
+      setLocalAuth(auth)
+      setIsDemoMode(false)
+      sessionStorage.removeItem('ts_demo_auth')
+      return { error: null }
     }
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -105,6 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(null)
     setSession(null)
+    setLocalAuth(null)
+    writeLocalAuth(null)
     setIsDemoMode(false)
     sessionStorage.removeItem('ts_demo_auth')
     sessionStorage.removeItem('ts_role')
@@ -118,8 +157,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsDemoMode(true)
   }
 
-  const role: UserRole = user ? extractRole(user) : demoRole
-  const isAuthenticated = Boolean(session?.access_token) || isDemoMode
+  const role: UserRole = user ? extractRole(user) : (localAuth?.role ?? demoRole)
+  const isAuthenticated = Boolean(session?.access_token) || isDemoMode || Boolean(localAuth)
 
   return (
     <AuthContext.Provider

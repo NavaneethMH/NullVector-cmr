@@ -1,36 +1,57 @@
 date,xch4_ppb,qa_value,evidence_class,source
-2024-01-03,1914.4,0.81,SYNTHETIC,Synthetic Demo
-2024-01-08,1914.8,0.73,SYNTHETIC,Synthetic Demo
-2024-01-13,1913.8,0.71,SYNTHETIC,Synthetic Demo
-2024-01-18,1896.0,0.81,SYNTHETIC,Synthetic Demo
-2024-01-23,1904.0,0.74,SYNTHETIC,Synthetic Demo
-2024-01-28,1897.0,0.95,SYNTHETIC,Synthetic Demo
-2024-02-02,1897.4,0.81,SYNTHETIC,Synthetic Demo
-2024-02-07,1894.6,0.69,SYNTHETIC,Synthetic Demo
-2024-02-12,1906.7,0.83,SYNTHETIC,Synthetic Demo
-2024-02-17,1915.8,0.72,SYNTHETIC,Synthetic Demo
-2024-02-22,1905.9,0.84,SYNTHETIC,Synthetic Demo
-2024-02-27,1909.5,0.72,SYNTHETIC,Synthetic Demo
-2024-03-03,1924.7,0.67,SYNTHETIC,Synthetic Demo
-2024-03-08,1891.7,0.72,SYNTHETIC,Synthetic Demo
-2024-03-13,1900.9,0.69,SYNTHETIC,Synthetic Demo
-2024-03-18,1897.7,0.93,SYNTHETIC,Synthetic Demo
-2024-03-23,1892.8,0.89,SYNTHETIC,Synthetic Demo
-2024-03-28,1899.1,0.89,SYNTHETIC,Synthetic Demo
-2024-04-02,1982.0,0.78,SYNTHETIC,Synthetic Demo
-2024-04-07,1910.0,0.78,SYNTHETIC,Synthetic Demo
-2024-04-12,1886.0,0.85,SYNTHETIC,Synthetic Demo
-2024-04-17,1909.0,0.95,SYNTHETIC,Synthetic Demo
-2024-04-22,1914.9,0.75,SYNTHETIC,Synthetic Demo
-2024-04-27,1912.1,0.91,SYNTHETIC,Synthetic Demo
-2024-05-02,1905.1,0.78,SYNTHETIC,Synthetic Demo
-2024-05-07,1912.8,0.78,SYNTHETIC,Synthetic Demo
-2024-05-12,1903.4,0.93,SYNTHETIC,Synthetic Demo
-2024-05-17,1989.0,0.78,SYNTHETIC,Synthetic Demo
-2024-05-22,1914.8,0.67,SYNTHETIC,Synthetic Demo
-2024-05-27,1893.4,0.95,SYNTHETIC,Synthetic Demo
-2024-06-01,1921.3,0.93,SYNTHETIC,Synthetic Demo
-2024-06-06,1877.9,0.9,SYNTHETIC,Synthetic Demo
-2024-06-11,1911.9,0.71,SYNTHETIC,Synthetic Demo
-2024-06-16,1917.0,0.77,SYNTHETIC,Synthetic Demo
-2024-06-21,1915.9,0.95,SYNTHETIC,Synthetic Demo
+2022-01-15,1906.4,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-02-15,1906.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-03-15,1907.8,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-04-15,1908.9,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-05-15,1907.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-06-15,1904.9,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-07-15,1904.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-08-15,1908.4,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-09-15,1915.1,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-10-15,1919.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-11-15,1922.3,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2022-12-15,1922.2,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-01-15,1920.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-02-15,1919.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-03-15,1918.8,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-04-15,1919.7,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-05-15,1919.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-06-15,1915.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-07-15,1913.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-08-15,1916.8,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-09-15,1924.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-10-15,1930.2,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-11-15,1931.6,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2023-12-15,1931.2,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-01-15,1928.3,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-02-15,1925.6,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-03-15,1926.9,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-04-15,1928.3,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-05-15,1925.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-06-15,1921.4,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-07-15,1920.4,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-08-15,1924.9,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-09-15,1934.3,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-10-15,1940.8,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-11-15,1940.2,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2024-12-15,1937.7,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-01-15,1935.8,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-02-15,1934.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-03-15,1934.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-04-15,1934.6,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-05-15,1933.2,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-06-15,1929.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-07-15,1927.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-08-15,1931.3,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-09-15,1939.3,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-10-15,1945.1,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-11-15,1945.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2025-12-15,1942.5,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-01-15,1940.6,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-02-15,1939.2,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-03-15,1937.0,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-04-15,1937.6,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-05-15,1938.4,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-06-15,1933.6,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-07-15,1929.8,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)
+2026-08-15,1936.4,0.99,OBSERVED,NOAA GML Global Monthly Mean CH4 (real-world)

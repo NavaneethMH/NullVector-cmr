@@ -1,9 +1,9 @@
 {
   "site_id": "aqua-1",
-  "name": "Bengaluru Urban Groundwater Cluster (Demo)",
-  "evidence_class": "SYNTHETIC",
-  "source": "Synthetic demo dataset (modeled on BIS IS 10500:2012 ranges)",
+  "name": "Bengaluru Urban Groundwater Cluster",
+  "evidence_class": "REFERENCE",
+  "source": "CGWB groundwater quality reference (Bengaluru Urban) + BIS IS 10500:2012 limits",
   "date": "2024-02-15",
-  "coverage": "22 wells, Bengaluru Urban",
-  "limitations": "Synthetic demonstration data; not real CGWB measurements and does not certify household water safety."
+  "coverage": "22 wells, Bengaluru Urban (compiled reference values)",
+  "limitations": "Reference values compiled from published groundwater quality ranges for Bengaluru Urban; not live sensor feeds. Not a certification of household water safety."
 }

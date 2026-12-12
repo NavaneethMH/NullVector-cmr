@@ -108,7 +108,7 @@ export function Login() {
               <p className="text-sm text-muted">
                 {isSupabaseConfigured
                   ? 'Look around without an account. The demo cannot save anything.'
-                  : 'Accounts are not set up on this copy of TerraSentinel. You can look around as a demo user.'}
+                  : 'Cloud accounts are not configured on this copy, but local sign-in works. You can also look around as a demo user.'}
               </p>
             </div>
             <div>

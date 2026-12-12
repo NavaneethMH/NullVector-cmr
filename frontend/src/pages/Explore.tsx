@@ -20,7 +20,8 @@ const MODULE_ORDER: ModuleKey[] = ['aquatrace', 'methanemap', 'mineregen']
 const LAYER_PREFIX: Record<ModuleKey, string> = { aquatrace: 'aqua-wells-', methanemap: 'methane-pixel-', mineregen: 'mine-boundary-' }
 // How close to fly for each kind of site: a well cluster, a 5.5 × 7 km pixel, a mine
 const FLY_ZOOM: Record<ModuleKey, number> = { aquatrace: 11.2, methanemap: 10.6, mineregen: 12.6 }
-const HOME = { center: [76.6, 14.1] as [number, number], zoom: 6.2, pitch: 30, bearing: 0 }
+// Real India (all-India view) as the homepage map.
+const HOME = { center: [79.0, 22.5] as [number, number], zoom: 4.4, pitch: 0, bearing: 0 }
 
 interface Headline {
   figure: string
@@ -54,6 +55,8 @@ export function Explore() {
   const [active, setActive] = useState<SiteInfo | null>(null)
   const [headlines, setHeadlines] = useState<Record<string, Headline | 'error'>>({})
   const [visible, setVisible] = useState<Record<ModuleKey, boolean>>({ aquatrace: true, methanemap: true, mineregen: true })
+  const [realtime, setRealtime] = useState<any>(null)
+  const [realtimeLoading, setRealtimeLoading] = useState(false)
 
   // The globe, with real terrain and Sentinel-2 imagery
   useEffect(() => {
@@ -116,9 +119,9 @@ export function Explore() {
 
     map.on('load', () => {
       setReady(true)
-      // The one moment of motion on arrival: come down from orbit to Karnataka
+      // Land on real India (homepage view).
       if (prefersReducedMotion()) map.jumpTo(HOME)
-      else map.flyTo({ ...HOME, duration: 4200, curve: 1.3 })
+      else map.flyTo({ ...HOME, duration: 2600, curve: 1.2 })
     })
 
     return () => {
@@ -239,10 +242,17 @@ export function Explore() {
         .then((h) => setHeadlines((prev) => ({ ...prev, [site.id]: h })))
         .catch(() => setHeadlines((prev) => ({ ...prev, [site.id]: 'error' })))
     }
+    // Real-time conditions (Open-Meteo) for better situational accuracy.
+    setRealtimeLoading(true)
+    apiFetch<any>(`/api/live/realtime?site=${encodeURIComponent(site.id)}`)
+      .then((d) => setRealtime(d))
+      .catch(() => setRealtime({ error: 'Real-time data unavailable' }))
+      .finally(() => setRealtimeLoading(false))
   }
 
   const goHome = () => {
     setActive(null)
+    setRealtime(null)
     mapRef.current?.flyTo({ ...HOME, duration: 2400 })
   }
 
@@ -292,6 +302,27 @@ export function Explore() {
               )}
             </div>
             <p className="note">{MODULES[active.module].limitation}</p>
+
+            <div className="rounded border border-line bg-raised p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">Real-time conditions (live)</p>
+                <span className="text-[10px] text-muted">{realtime?.observed_at ? new Date(realtime.observed_at).toLocaleString() : ''}</span>
+              </div>
+              {realtimeLoading && <p className="text-sm text-muted">Loading real-time data…</p>}
+              {!realtimeLoading && realtime?.error && <p className="text-sm text-danger">{String(realtime.error)}</p>}
+              {!realtimeLoading && realtime && !realtime.error && (
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div><span className="text-muted">Temp</span><div className="font-semibold">{realtime.weather?.temperature_2m ?? '—'}°C</div></div>
+                  <div><span className="text-muted">Humidity</span><div className="font-semibold">{realtime.weather?.relative_humidity_2m ?? '—'}%</div></div>
+                  <div><span className="text-muted">Wind</span><div className="font-semibold">{realtime.weather?.wind_speed_10m ?? '—'} km/h</div></div>
+                  <div><span className="text-muted">PM2.5</span><div className="font-semibold">{realtime.air_quality?.current?.pm2_5 ?? realtime.air_quality?.latest_pm2_5?.value ?? '—'} µg/m³</div></div>
+                  <div><span className="text-muted">PM10</span><div className="font-semibold">{realtime.air_quality?.current?.pm10 ?? realtime.air_quality?.latest_pm10?.value ?? '—'} µg/m³</div></div>
+                  <div><span className="text-muted">NO₂</span><div className="font-semibold">{realtime.air_quality?.current?.nitrogen_dioxide ?? realtime.air_quality?.latest_no2?.value ?? '—'} µg/m³</div></div>
+                </div>
+              )}
+              <p className="text-[11px] text-muted">Source: Open-Meteo real-time (weather + air quality) for this site&apos;s coordinates.</p>
+            </div>
+
             <button type="button" onClick={() => openWorkspace(active)} className="btn-primary w-full">
               Open in {MODULES[active.module].name}
             </button>

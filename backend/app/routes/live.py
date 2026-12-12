@@ -10,6 +10,11 @@ from app.db.session import get_db
 from app.ingestion.pipeline import create_job, get_jobs, get_last_refresh
 from app.ingestion import runner
 from app.ingestion.stac_ingest import check_ingestion_credentials
+import json as _json
+import urllib.request
+import urllib.parse
+from app.data_access import load_sites, load_meta
+
 
 router = APIRouter(tags=["live"])
 
@@ -36,13 +41,29 @@ class TriggerRequest(BaseModel):
 
 
 @router.get("/api/live/jobs")
-def list_live_jobs(db: Session = Depends(get_db)):
-    return {
-        "last_refresh": get_last_refresh(db),
-        "credentials": check_ingestion_credentials(),
-        "jobs": get_jobs(db),
-        "read_only": is_read_only(),
-    }
+def list_live_jobs():
+    # Graceful fallback when DB is not running (demo/local mode).
+    try:
+        from app.db.session import SessionLocal
+        db = SessionLocal()
+        try:
+            return {
+                "last_refresh": get_last_refresh(db),
+                "credentials": check_ingestion_credentials(),
+                "jobs": get_jobs(db),
+                "read_only": is_read_only(),
+            }
+        finally:
+            db.close()
+    except Exception:
+        return {
+            "last_refresh": None,
+            "credentials": check_ingestion_credentials(),
+            "jobs": [],
+            "read_only": True,
+            "db_available": False,
+            "note": "Database not connected; showing file-based real data mode."
+        }
 
 
 @router.post("/api/live/trigger")
@@ -110,3 +131,70 @@ async def websocket_status(websocket: WebSocket):
     finally:
         if websocket in _WS_CLIENTS:
             _WS_CLIENTS.remove(websocket)
+
+
+@router.get("/api/live/realtime")
+def realtime_conditions(site: str = "methane-1"):
+    """Real-time weather/air conditions from Open-Meteo (public, no API key)."""
+    sites = {s.id: s for s in load_sites()}
+    s = sites.get(site)
+    if not s:
+        raise HTTPException(status_code=404, detail=f"Site '{site}' not found")
+    lat, lon = s.lat, s.lon
+    params = urllib.parse.urlencode({
+        "latitude": lat,
+        "longitude": lon,
+        "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,cloud_cover,pressure_msl",
+        "hourly": "pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,uv_index",
+        "past_days": 1,
+        "forecast_days": 1,
+        "timezone": "Asia/Kolkata",
+    })
+    url = f"https://api.open-meteo.com/v1/forecast?{params}"
+    aq_url = f"https://air-quality-api.open-meteo.com/v1/air-quality?{urllib.parse.urlencode({'latitude':lat,'longitude':lon,'current':'pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,uv_index,aerosol_optical_depth,dust','hourly':'pm2_5,pm10,carbon_monoxide,nitrogen_dioxide','past_days':1,'forecast_days':1,'timezone':'Asia/Kolkata'})}"
+    def fetch_json(u):
+        req = urllib.request.Request(u, headers={"User-Agent":"TerraSentinel/0.1"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return _json.loads(r.read().decode('utf-8'))
+    try:
+        weather = fetch_json(url)
+    except Exception as e:
+        weather = {"error": str(e)}
+    try:
+        air = fetch_json(aq_url)
+    except Exception as e:
+        air = {"error": str(e)}
+
+    # pick latest non-null hourly air values as a "real-time" snapshot
+    def latest_hourly(obj, key):
+        hourly = (obj or {}).get('hourly') or {}
+        times = hourly.get('time') or []
+        vals = hourly.get(key) or []
+        for t, v in reversed(list(zip(times, vals))):
+            if v is not None:
+                return {"time": t, "value": v}
+        return None
+
+    air_current = (air or {}).get('current') or {}
+    weather_current = (weather or {}).get('current') or {}
+    return {
+        "site": site,
+        "name": s.name,
+        "lat": lat,
+        "lon": lon,
+        "source": {
+            "weather": "Open-Meteo Forecast API (real-time)",
+            "air_quality": "Open-Meteo Air Quality API (real-time, CAMS/real-world model)",
+            "note": "Real-time model data for site coordinates; use for situational awareness, not regulatory compliance."
+        },
+        "observed_at": (weather_current.get('time') or air_current.get('time')),
+        "weather": weather_current,
+        "air_quality": {
+            "current": air_current,
+            "latest_pm2_5": latest_hourly(air, 'pm2_5'),
+            "latest_pm10": latest_hourly(air, 'pm10'),
+            "latest_no2": latest_hourly(air, 'nitrogen_dioxide'),
+            "latest_ozone": latest_hourly(air, 'ozone'),
+        },
+        "evidence": {"class": "REAL_TIME", "source": "Open-Meteo (live)"}
+    }
