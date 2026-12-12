@@ -15,6 +15,7 @@ export function Register() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [checkEmail, setCheckEmail] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,6 +29,8 @@ export function Register() {
     setSubmitting(false)
     if (res.error) {
       setError(res.error)
+    } else if (res.needsConfirmation) {
+      setCheckEmail(true)
     } else {
       setSuccess(true)
       setTimeout(() => navigate('/login'), 1500)
@@ -107,6 +110,11 @@ export function Register() {
               <p>{error}</p>
               {!isSupabaseConfigured && <Link to="/login" className="link font-semibold">Try the demo</Link>}
             </div>
+          )}
+          {checkEmail && (
+            <p role="status" className="text-sm text-accent-dark border-l-4 border-accent bg-accent-soft px-3 py-2">
+              Account created. Check your email for a confirmation link, then sign in.
+            </p>
           )}
           {success && <p role="status" className="text-sm text-accent-dark border-l-4 border-accent bg-accent-soft px-3 py-2">Account created. Taking you to sign in…</p>}
 

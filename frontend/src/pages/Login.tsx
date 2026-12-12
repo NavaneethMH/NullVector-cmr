@@ -100,12 +100,15 @@ export function Login() {
           </button>
         </form>
 
-        {!isSupabaseConfigured && (
+        {/* The demo stays available with accounts on, so anyone can look around without signing up */}
+        {(
           <div className="pt-6 border-t border-line space-y-3">
             <div>
               <h2 className="text-lg font-bold">Try the demo instead</h2>
               <p className="text-sm text-muted">
-                Accounts are not set up on this copy of TerraSentinel. You can look around as a demo user.
+                {isSupabaseConfigured
+                  ? 'Look around without an account. The demo cannot save anything.'
+                  : 'Accounts are not set up on this copy of TerraSentinel. You can look around as a demo user.'}
               </p>
             </div>
             <div>

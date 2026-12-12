@@ -87,6 +87,17 @@ def verify_supabase_token(authorization: Optional[str] = Header(default=None)) -
     return {"sub": sub, "role": role_from_claims(payload), "auth_mode": "supabase"}
 
 
+def optional_user(authorization: Optional[str] = Header(default=None)) -> Optional[dict]:
+    """The signed-in user, or None for a visitor without a token (such as the demo).
+
+    For features that work for everyone but keep things only for signed-in people.
+    A token that is present but invalid is still refused.
+    """
+    if auth_configured() and not authorization:
+        return None
+    return verify_supabase_token(authorization)
+
+
 def require_role(*roles: str):
     def _guard(user: dict = Depends(verify_supabase_token)) -> dict:
         if user["role"] not in roles:

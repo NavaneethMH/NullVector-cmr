@@ -27,7 +27,7 @@ interface AuthContextValue {
   isDemoMode: boolean
   isLoading: boolean
   login: (email: string, password: string) => Promise<{ error: string | null }>
-  register: (email: string, password: string, role?: UserRole) => Promise<{ error: string | null }>
+  register: (email: string, password: string, role?: UserRole) => Promise<{ error: string | null; needsConfirmation?: boolean }>
   logout: () => Promise<void>
   enterDemoMode: (role?: UserRole) => void
 }
@@ -89,12 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) {
       return { error: `${ACCOUNTS_UNAVAILABLE} Your account was not created.` }
     }
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { role } },
     })
-    return { error: error ? error.message : null }
+    // With email confirmation on, Supabase creates the account but gives no session until the link is clicked
+    return { error: error ? error.message : null, needsConfirmation: !error && !data.session }
   }
 
   const logout = async () => {
