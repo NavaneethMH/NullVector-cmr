@@ -135,6 +135,14 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
     ws.onerror = () => ws.close()
   }, [loadJobs, onJob])
 
+  // Without a live socket (e.g. on Vercel), re-check while a refresh is still pending or running
+  const active = (jobs ?? []).some((j) => j.status === 'PENDING' || j.status === 'RUNNING')
+  useEffect(() => {
+    if (!active || status === 'live') return
+    const id = window.setInterval(loadJobs, 15_000)
+    return () => window.clearInterval(id)
+  }, [active, status, loadJobs])
+
   useEffect(() => {
     stopped.current = false
     connect()

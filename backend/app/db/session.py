@@ -76,3 +76,21 @@ def get_db() -> Generator[Session, None, None]:
         raise
     finally:
         db.close()
+
+
+def get_optional_db() -> Generator[Optional[Session], None, None]:
+    """Like get_db, but yields None when no database is set up, for features that work without one."""
+    try:
+        session_factory = get_session_local()
+    except (RuntimeError, ValueError):
+        yield None
+        return
+    db = session_factory()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()

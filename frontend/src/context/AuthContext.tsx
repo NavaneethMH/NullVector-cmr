@@ -4,6 +4,10 @@ import { supabase } from '../lib/supabase'
 
 export type UserRole = 'citizen' | 'researcher' | 'agency' | 'admin'
 
+// Shown to visitors when this copy has no account service connected
+export const ACCOUNTS_UNAVAILABLE =
+  'Accounts are not available on this copy of TerraSentinel yet. You can still look around with the demo.'
+
 const VALID_ROLES: UserRole[] = ['citizen', 'researcher', 'agency', 'admin']
 
 // Roles the project team grants live in app_metadata, which users cannot change.
@@ -75,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     if (!supabase) {
-      return { error: 'Supabase is not configured. Use Demo Mode or configure VITE_SUPABASE_URL.' }
+      return { error: ACCOUNTS_UNAVAILABLE }
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error ? error.message : null }
@@ -83,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (email: string, password: string, role: UserRole = 'citizen') => {
     if (!supabase) {
-      return { error: 'Supabase is not configured.' }
+      return { error: `${ACCOUNTS_UNAVAILABLE} Your account was not created.` }
     }
     const { error } = await supabase.auth.signUp({
       email,

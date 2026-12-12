@@ -1,0 +1,41 @@
+{
+ "generated_at": "2026-12-11T23:48:59+00:00",
+ "series": "Landfill local excess (site pixels within 7 km minus 20-80 km ring median), Sentinel-5P OFFL, qa >= 0.5",
+ "days_with_a_value": 238,
+ "first_day": "2019-01-04",
+ "last_day": "2026-11-30",
+ "median_site_pixels_all_days": 2.0,
+ "by_season_all_days": {
+  "winter": 165,
+  "summer": 54,
+  "post-monsoon": 18,
+  "monsoon": 1
+ },
+ "rolling_z_score": {
+  "window_days": 60,
+  "threshold": 2.5,
+  "flagged_days": 3,
+  "flag_rate": 0.013,
+  "by_season": {
+   "winter": 3
+  },
+  "median_site_pixels_flagged": 1.0
+ },
+ "isolation_forest": {
+  "contamination": 0.013,
+  "high_side_only": true,
+  "flagged_days": 3,
+  "flag_rate": 0.013,
+  "by_season": {
+   "winter": 2,
+   "post-monsoon": 1
+  },
+  "median_site_pixels_flagged": 2.0
+ },
+ "agreement": {
+  "both": 2,
+  "either": 4,
+  "jaccard": 0.5
+ },
+ "validation": "No verified emission events exist, so precision, recall and F1 cannot be measured. Isolation Forest is not used in the app: it cannot be shown to be better than the z-score."
+}

@@ -16,6 +16,7 @@ The honest-evaluation rules used here:
 import csv
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -183,6 +184,18 @@ def interval_quantiles(build, months, values):
     return q
 
 
+def deployable(models, chosen_name):
+    """Show a forecast only if the chosen model beat 'same month last year' on the unseen test year."""
+    chosen = next(m for m in models if m["name"] == chosen_name)
+    base = next(m for m in models if m["name"] == BASELINE)
+    if chosen.get("test_mae") is None or base.get("test_mae") is None:
+        return False, "The model could not be scored on the test year."
+    if chosen["test_mae"] < base["test_mae"]:
+        return True, None
+    return False, (f"Not shown: on the unseen test year the model was off by about {chosen['test_mae']:.1f}, "
+                   f"worse than simply repeating the same month last year ({base['test_mae']:.1f}).")
+
+
 # ---------- run one series ----------
 def run(cfg):
     months, values, counts, last_date = load_monthly(LIVE / cfg["csv"], cfg["column"])
@@ -193,6 +206,7 @@ def run(cfg):
     start = int(months.max())
     future = [start + h for h in range(1, HORIZON + 1)]
     preds = f(future)
+    shown, withheld_reason = deployable(results, chosen["name"])
 
     extra = {}
     if cfg.get("extra_column"):
@@ -218,11 +232,13 @@ def run(cfg):
              **({"local_excess": extra.get(month_label(int(m)))} if extra else {})}
             for m, v, c in zip(months, values, counts)
         ],
+        # Withheld entirely when the model failed its test: a bad forecast is worse than none
         "forecast": [
             {"month": month_label(t), "value": round(float(p), 4),
              "low": round(float(p + q[h][0]), 4), "high": round(float(p + q[h][1]), 4)}
             for h, (t, p) in enumerate(zip(future, preds), 1)
-        ],
+        ] if shown else [],
+        "forecast_withheld": None if shown else withheld_reason,
         "benchmark": {
             "test_window": f"{test_from} to {test_to}",
             "validation": f"forecasts 1-{HORIZON} months ahead from each of the {VAL_MONTHS} months before the test window",
@@ -230,6 +246,7 @@ def run(cfg):
             "models": results,
         },
         "limitations": cfg["limitations"],
+        "map": cfg["map"](),
     }
     path = LIVE / f"forecast_{cfg['site']}.json"
     path.write_text(json.dumps(out, indent=1))
@@ -243,6 +260,8 @@ SERIES = [
     {
         "site": "mine-real",
         "csv": "mine_ndvi_scenes.csv",
+        # The real outline, so the map pages can draw where the numbers come from
+        "map": lambda: {"outline": json.loads((LIVE / "mine_outline.geojson").read_text())},
         "column": "ndvi_mean",
         "title": "Vegetation over a mapped mine near Ballari",
         "place": "Mining area #5748 in Maus et al. (2022), about 45 km², Ballari district, Karnataka",
@@ -252,33 +271,41 @@ SERIES = [
         "licence": "Copernicus Sentinel data (free and open); mine outline CC BY-SA 4.0",
         "limitations": [
             "NDVI measures greenness only. Weeds or crops can raise it without real land recovery.",
+            "The mapped mining area also covers processing plant, roads and settling ponds, not only pits.",
             "It says nothing about soil or water contamination.",
             "Monsoon months often have no clear pass, so some months are missing.",
             "A forecast continues past patterns; it cannot know about new mining or restoration work.",
         ],
     },
     {
+        # Forecast the regional level, not the landfill pixels: over Bengaluru, clouds and
+        # haze leave the pixels over the landfill usable in only about half of all months
+        # (often 1-2 days), while the 20-80 km ring has data most months. Chosen from data
+        # coverage before any test result was seen.
         "site": "landfill-real",
         "csv": "landfill_methane_daily.csv",
-        "column": "site_ppb",
+        "map": lambda: {"point": [13.1005, 77.6512], "site_km": 7, "ring_km": [20, 80]},
+        "column": "background_ppb",
         "extra_column": "enhancement_ppb",
-        "title": "Methane over the Mittaganahalli landfill area",
-        "place": "Sentinel-5P pixels within 7 km of the Mittaganahalli-Bellahalli landfill, Bengaluru",
-        "variable": "Column-average methane (XCH4)",
+        "title": "Methane around the Mittaganahalli landfill",
+        "place": "Regional level: Sentinel-5P pixels 20-80 km from the Mittaganahalli-Bellahalli landfill, Bengaluru",
+        "variable": "Column-average methane (XCH4), regional median",
         "unit": "ppb",
         "source": "Sentinel-5P TROPOMI L2 CH4 (OFFL) via Microsoft Planetary Computer",
         "licence": "Copernicus Sentinel data (free and open)",
         "limitations": [
+            "This forecasts the regional methane level, not the landfill itself.",
+            "The landfill's own excess (pixels within 7 km minus the region) is shown as measured, "
+            "but it is not forecast: clouds leave it with readings in only about half of all months.",
             "One TROPOMI pixel is about 5.5 x 7 km, far larger than the landfill.",
-            "Most of the signal is the global and regional methane level, not the landfill.",
-            "'Local excess' (site minus a 20-80 km ring) is the closer measure of the landfill, and it is noisy.",
             "Clouds remove most monsoon days.",
         ],
     },
 ]
 
 
-def write_report(outs):
+def write_report():
+    outs = [json.loads(p.read_text()) for p in sorted(LIVE.glob("forecast_*.json"))]
     lines = ["# Forecast benchmark report", "",
              "Generated by `backend/scripts/live_data/train_forecasts.py` from real satellite data.",
              "History is OBSERVED; forecasts are MODELLED. Test months were never seen during training or model choice.", ""]
@@ -306,8 +333,9 @@ def write_report(outs):
 
 
 if __name__ == "__main__":
-    outs = []
+    # Optional: name the series to retrain, e.g. `train_forecasts.py mine-real`. Default: all.
+    wanted = set(sys.argv[1:])
     for cfg in SERIES:
-        if (LIVE / cfg["csv"]).exists():
-            outs.append(run(cfg))
-    write_report(outs)
+        if (not wanted or cfg["site"] in wanted) and (LIVE / cfg["csv"]).exists():
+            run(cfg)
+    write_report()

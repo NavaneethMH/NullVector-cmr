@@ -27,14 +27,23 @@ export function Overview() {
   const [data, setData] = useState<OverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Ask for the sites chosen in each module, so the figures match the module pages
+  const q = new URLSearchParams()
+  for (const m of ['aquatrace', 'methanemap', 'mineregen'] as const) {
+    const id = siteFor(m)
+    if (id) q.set(m, id)
+  }
+  const query = q.toString()
+
   const load = () => {
     setError(null)
-    apiFetch<OverviewData>('/api/dashboard/overview')
+    apiFetch<OverviewData>(`/api/dashboard/overview${query ? `?${query}` : ''}`)
       .then(setData)
       .catch((e) => setError(e.message))
   }
 
-  useEffect(() => { load() }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [query])
 
   if (error) return <div className="max-w-7xl mx-auto p-4"><ErrorState message={error} onRetry={load} /></div>
   if (!data) return <div className="max-w-7xl mx-auto p-4"><LoadingState /></div>
@@ -96,7 +105,7 @@ export function Overview() {
             return (
               <Link key={c.key} to={m.path} className="group block h-full hover:border-ink/40 rounded-md border border-line bg-surface p-5" style={{ boxShadow: `inset 0 3px 0 ${m.color}` }}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold group-hover:underline">{m.name}</span>
+                  <h2 className="font-semibold group-hover:underline">{m.name}</h2>
                   <span className={`text-sm ${m.text}`}>{m.subject}</span>
                 </div>
                 <div className="mt-4 flex items-baseline gap-2">

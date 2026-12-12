@@ -5,6 +5,10 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.model_selection import GroupShuffleSplit
 
 
+class TrainingBlocked(RuntimeError):
+    """Training must not start: the data does not meet the readiness rules."""
+
+
 def validate_training_dataset(features: np.ndarray, labels: np.ndarray, min_per_class: int = 50) -> Dict[str, Any]:
     if len(features) != len(labels):
         raise ValueError("Features and labels must have the same length.")

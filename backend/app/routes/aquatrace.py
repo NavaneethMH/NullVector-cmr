@@ -82,11 +82,10 @@ def get_idw(
     }
 
 
-REQUIRED_CSV_COLS = {
-    "well_id", "lat", "lon", "sample_date",
-    "ph", "tds", "nitrate", "fluoride", "arsenic", "lead",
-    "evidence_class", "source",
-}
+# Only what identifies a sample is required. A lab may test some parameters and not others,
+# and uploads are always labelled OBSERVED, so no evidence or source column is needed.
+REQUIRED_CSV_COLS = {"well_id", "lat", "lon", "sample_date"}
+PARAMETER_COLS = ("ph", "tds", "nitrate", "fluoride", "arsenic", "lead")
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB (SRS NFR-11)
 
 
@@ -105,6 +104,11 @@ async def upload_wells_csv(file: UploadFile = File(...)):
     if not reader.fieldnames or not REQUIRED_CSV_COLS.issubset(set(reader.fieldnames)):
         missing = sorted(REQUIRED_CSV_COLS - set(reader.fieldnames or []))
         raise HTTPException(status_code=400, detail=f"Missing required CSV columns: {', '.join(missing)}")
+    if not any(c in reader.fieldnames for c in PARAMETER_COLS):
+        raise HTTPException(
+            status_code=400,
+            detail=f"The file needs at least one test result column: {', '.join(PARAMETER_COLS)}.",
+        )
 
     units = {k: v["unit"] for k, v in BIS_LIMITS.items() if v["unit"]}
     wells_out = []
@@ -117,17 +121,20 @@ async def upload_wells_csv(file: UploadFile = File(...)):
         if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
             raise HTTPException(status_code=400, detail=f"Coordinates out of range on row {idx}.")
 
-        def _opt(val: str):
-            return float(val) if val is not None and val.strip() != "" else None
+        def _opt(name: str, row: int = idx, rec: dict = r):
+            val = (rec.get(name) or "").strip()
+            if val == "":
+                return None  # blank means not measured
+            try:
+                return float(val)
+            except ValueError:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"On row {row}, the {name} value '{val[:20]}' is not a number. "
+                    "Leave it blank if it was not measured.",
+                )
 
-        values = {
-            "ph": _opt(r.get("ph", "")),
-            "tds": _opt(r.get("tds", "")),
-            "nitrate": _opt(r.get("nitrate", "")),
-            "fluoride": _opt(r.get("fluoride", "")),
-            "arsenic": _opt(r.get("arsenic", "")),
-            "lead": _opt(r.get("lead", "")),
-        }
+        values = {name: _opt(name) for name in PARAMETER_COLS}
         flags, worst_status, summary_public = evaluate_well(values)
         wells_out.append({
             "well_id": r["well_id"],

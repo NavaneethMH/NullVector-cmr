@@ -41,6 +41,10 @@ def test_committed_forecasts_are_valid():
     c = TestClient(app)
     for item in c.get("/api/forecasts").json()["forecasts"]:
         d = c.get(f"/api/forecasts/{item['site']}").json()
-        assert len(d["forecast"]) == 6
-        assert all(f["low"] <= f["value"] <= f["high"] for f in d["forecast"])
+        # Either six months with ranges, or withheld with a stated reason (the model failed its test)
+        if d["forecast"]:
+            assert len(d["forecast"]) == 6 and not d.get("forecast_withheld")
+            assert all(f["low"] <= f["value"] <= f["high"] for f in d["forecast"])
+        else:
+            assert d["forecast_withheld"]
         assert d["benchmark"]["chosen"] in {m["name"] for m in d["benchmark"]["models"]}

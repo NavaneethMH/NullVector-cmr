@@ -3,43 +3,11 @@ import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip,
 import { apiFetch } from '../api/client'
 import { ErrorState, LoadingState } from '../components/States'
 import { useMode } from '../context/ModeContext'
+import { chartRows, fmtDate, fmtMonth, Forecast } from '../lib/forecast'
 import { AXIS_TICK, THEME, TOOLTIP_STYLE } from '../lib/theme'
-
-interface ModelScore {
-  name: string
-  validation_mae: number
-  test_mae: number | null
-  test_rmse: number | null
-  test_skill_vs_last_year?: number
-  test_months_scored: number
-}
-
-interface Forecast {
-  site: string
-  title: string
-  place: string
-  variable: string
-  unit: string
-  source: string
-  licence: string
-  generated_at: string
-  latest_observation: string
-  data_age_days: number
-  stale: boolean
-  history: { month: string; value: number; passes: number; local_excess?: number | null }[]
-  forecast: { month: string; value: number; low: number; high: number }[]
-  benchmark: { test_window: string; validation: string; chosen: string; models: ModelScore[] }
-  limitations: string[]
-}
 
 // Colour by what is measured; anything new falls back to the plain ink colour
 const COLOURS: Record<string, string> = { 'mine-real': THEME.land, 'landfill-real': THEME.methane }
-
-const fmtMonth = (m: string) => {
-  const [y, mo] = m.split('-').map(Number)
-  return new Date(y, mo - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
-}
-const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export function Trends() {
   // Show only the forecasts the server has, so a series still being prepared is not an error
@@ -86,28 +54,8 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
     apiFetch<Forecast>(`/api/forecasts/${site}`).then(setData).catch((e: Error) => setError(e.message))
   }, [site])
 
-  // Last three years of history, then the forecast, on one time axis
-  const rows = useMemo(() => {
-    if (!data) return []
-    // Every month of the last three years, with an empty value where no clear pass exists,
-    // so the line breaks at gaps instead of drawing straight across them
-    const known = new Map(data.history.map((h) => [h.month, h.value]))
-    const lastMonth = data.history[data.history.length - 1].month
-    const [ly, lm] = lastMonth.split('-').map(Number)
-    const hist: { month: string; observed: number | null }[] = []
-    for (let i = 35; i >= 0; i--) {
-      const d = new Date(ly, lm - 1 - i, 1)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-      hist.push({ month: key, observed: known.get(key) ?? null })
-    }
-    const last = hist[hist.length - 1]
-    const fc = data.forecast.map((f) => ({ month: f.month, forecast: f.value, band: [f.low, f.high] as [number, number] }))
-    // Start the forecast line at the last observed month so the two lines join
-    if (last && last.observed != null) fc.unshift({ month: last.month, forecast: last.observed, band: [last.observed, last.observed] })
-    const byMonth = new Map<string, Record<string, unknown>>()
-    for (const r of [...hist, ...fc]) byMonth.set(r.month, { ...(byMonth.get(r.month) || {}), ...r })
-    return [...byMonth.values()].sort((a, b) => String(a.month).localeCompare(String(b.month)))
-  }, [data])
+  // Last three years of history (gaps kept), then the forecast, on one time axis
+  const rows = useMemo(() => (data ? chartRows(data, 36) : []), [data])
 
   if (error) return <ErrorState message={`This forecast could not be loaded. ${error}`} />
   if (!data) return <LoadingState />
@@ -118,6 +66,9 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
   const digits = data.unit === 'ppb' ? 1 : 3
   const fmt = (v: number | null | undefined) => (v == null ? 'n/a' : v.toFixed(digits))
   const next = data.forecast[0]
+  // Measured landfill excess (landfill pixels minus the regional level), where it exists
+  const excess = data.history.filter((h) => h.local_excess != null).slice(-12)
+  const excessAvg = excess.length ? excess.reduce((a, h) => a + (h.local_excess as number), 0) / excess.length : null
 
   return (
     <section className="space-y-4" aria-labelledby={`h-${site}`}>
@@ -136,8 +87,12 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
       <div className="panel p-4">
         <div className="mb-2 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
           <span className="flex items-center gap-2"><span className="h-0.5 w-5" style={{ background: colour }} aria-hidden />Measured ({data.variable})</span>
-          <span className="flex items-center gap-2"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: THEME.ink }} aria-hidden />Forecast</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-ink/15" aria-hidden />Likely range (8 in 10 past errors fell inside)</span>
+          {next && (
+            <>
+              <span className="flex items-center gap-2"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: THEME.ink }} aria-hidden />Forecast</span>
+              <span className="flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-ink/15" aria-hidden />Likely range (8 in 10 past errors fell inside)</span>
+            </>
+          )}
         </div>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
@@ -162,24 +117,46 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
         <p className="mt-2 text-xs text-muted">Gaps are months with no clear satellite pass (mostly monsoon cloud).</p>
       </div>
 
+      {excessAvg != null && (
+        <div className="panel p-4 text-sm">
+          <h3 className="font-bold">The landfill itself (measured, not forecast)</h3>
+          <p className="mt-1 text-muted">
+            In the last {excess.length} months with a clear reading over the landfill, its pixels averaged{' '}
+            <span className="font-semibold text-ink">{excessAvg >= 0 ? '+' : ''}{excessAvg.toFixed(1)} ppb</span> compared with
+            the surrounding region. Clouds leave a reading in only some months, too few to forecast.
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+            {excess.map((h) => (
+              <li key={h.month}>{fmtMonth(h.month)}: {(h.local_excess as number) >= 0 ? '+' : ''}{(h.local_excess as number).toFixed(1)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2">
         <div className="panel p-4 text-sm">
           <h3 className="font-bold">How good is this forecast?</h3>
-          <p className="mt-1 text-muted">
-            On the latest 12 months ({data.benchmark.test_window.split(' to ').map(fmtMonth).join(' to ')}), which it never saw, it was off by about{' '}
-            <span className="font-semibold text-ink">±{fmt(chosen.test_mae)}</span> on average. Simply repeating the same
-            month last year was off by ±{fmt(baseline.test_mae)}.
-          </p>
-          {best && best.name !== chosen.name && (
-            <p className="mt-2 text-muted">
-              On that test year, “{best.name.replace(' (baseline)', '')}” did better (±{fmt(best.test_mae)}). The forecast
-              keeps the model chosen before the test, so the test stays a fair check.
-            </p>
+          {next ? (
+            <>
+              <p className="mt-1 text-muted">
+                On the latest 12 months ({data.benchmark.test_window.split(' to ').map(fmtMonth).join(' to ')}), which it never saw, it was off by about{' '}
+                <span className="font-semibold text-ink">±{fmt(chosen.test_mae)}</span> on average. Simply repeating the same
+                month last year was off by ±{fmt(baseline.test_mae)}.
+              </p>
+              {best && best.name !== chosen.name && (
+                <p className="mt-2 text-muted">
+                  On that test year, “{best.name.replace(' (baseline)', '')}” did better (±{fmt(best.test_mae)}). The forecast
+                  keeps the model chosen before the test, so the test stays a fair check.
+                </p>
+              )}
+              <p className="mt-2 text-muted">
+                Next month ({fmtMonth(next.month)}): <span className="font-semibold text-ink">{fmt(next.value)}</span>, likely
+                between {fmt(next.low)} and {fmt(next.high)}.
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-muted">{data.forecast_withheld} The measured series is shown on its own.</p>
           )}
-          <p className="mt-2 text-muted">
-            Next month ({fmtMonth(next.month)}): <span className="font-semibold text-ink">{fmt(next.value)}</span>, likely
-            between {fmt(next.low)} and {fmt(next.high)}.
-          </p>
         </div>
         <div className="panel p-4 text-sm">
           <h3 className="font-bold">What this cannot tell you</h3>

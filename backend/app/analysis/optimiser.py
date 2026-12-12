@@ -1,4 +1,3 @@
-from itertools import combinations
 from typing import Any, Dict, List
 
 
@@ -40,6 +39,29 @@ def _reason_unselected(item: Dict[str, Any], remaining_budget: int) -> str:
     return "Lower priority score than selected alternatives."
 
 
+def _best_within_budget(scored: List[Dict[str, Any]], budget: int) -> List[Dict[str, Any]]:
+    """Exact 0/1 knapsack: the set of fixes with the highest total score that fits the budget.
+
+    Instead of trying every combination (2^n: a billion at 30 fixes), it keeps only useful
+    partial plans: for any plan, there is no other plan that costs no more and scores higher.
+    Scores are compared in thousandths, so rounding cannot change the answer.
+    """
+    # Each plan: (cost, score in thousandths, chosen item indexes)
+    plans = [(0, 0, ())]
+    for idx, item in enumerate(scored):
+        cost = int(item["cost_inr"])
+        gain = int(round(item["score"] * 1000))
+        grown = [(c + cost, s + gain, chosen + (idx,)) for c, s, chosen in plans if c + cost <= budget]
+        merged = sorted(plans + grown, key=lambda p: (p[0], -p[1], len(p[2])))
+        plans, best_score = [], -1
+        for plan in merged:
+            if plan[1] > best_score:  # keep only plans that beat every cheaper one
+                plans.append(plan)
+                best_score = plan[1]
+    _, _, chosen = max(plans, key=lambda p: (p[1], -p[0]))
+    return [scored[i] for i in chosen]
+
+
 def allocate_interventions(
     items: List[Dict[str, Any]],
     budget: int,
@@ -55,17 +77,7 @@ def allocate_interventions(
         copy_it["score"] = score_intervention(copy_it, norm_w)
         scored.append(copy_it)
 
-    best_group: List[Dict[str, Any]] = []
-    best_total_score = -1.0
-
-    for size in range(len(scored) + 1):
-        for group in combinations(scored, size):
-            cost = sum(i["cost_inr"] for i in group)
-            if cost <= budget:
-                total_score = sum(i["score"] for i in group)
-                if total_score > best_total_score:
-                    best_total_score = total_score
-                    best_group = list(group)
+    best_group = _best_within_budget(scored, budget)
 
     selected_ids = {i["id"] for i in best_group}
     total_cost = sum(i["cost_inr"] for i in best_group)

@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { API_BASE, apiFetch } from '../api/client'
 import { EvidenceBadge } from '../components/EvidenceBadge'
 import { ErrorState } from '../components/States'
+import { LiveSatellitePanel } from '../components/LiveSatellitePanel'
 import { SitePicker } from '../components/SitePicker'
 import { BasemapToggle, DemoDataLine, MapWorkspace } from '../components/workspace/MapWorkspace'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
 import { addBasemap, BasemapKind, savedBasemap } from '../lib/basemap'
 import { THEME } from '../lib/theme'
+import { Forecast } from '../lib/forecast'
 import { Evidence } from '../types'
 
 interface MineResponse {
@@ -49,6 +52,31 @@ export function MineRegen() {
   const basemapRef = useRef<ReturnType<typeof addBasemap> | null>(null)
   const boundaryRef = useRef<L.GeoJSON | null>(null)
   const overlaysRef = useRef<{ before?: L.ImageOverlay; after?: L.ImageOverlay; change?: L.ImageOverlay }>({})
+  // The real mapped mine behind the live satellite numbers, drawn on request
+  const liveRef = useRef<L.GeoJSON | null>(null)
+  const [showLive, setShowLive] = useState(false)
+
+  const pad = () => ({ paddingTopLeft: [window.innerWidth >= 1024 ? 400 : 20, 30] as L.PointTuple, paddingBottomRight: [30, 30] as L.PointTuple })
+
+  const toggleLive = (f: Forecast) => {
+    const map = mapRef.current
+    if (!map) return
+    if (showLive) {
+      liveRef.current?.remove()
+      liveRef.current = null
+      setShowLive(false)
+      if (data) map.flyToBounds(data.bounds, { ...pad(), duration: 1.2 })
+      return
+    }
+    if (!f.map?.outline) return
+    liveRef.current = L.geoJSON(f.map.outline, {
+      style: { color: THEME.land, weight: 2.5, fillColor: THEME.land, fillOpacity: 0.08 },
+    })
+      .bindTooltip('Real mapped mine: source of the live vegetation numbers', { sticky: true })
+      .addTo(map)
+    setShowLive(true)
+    map.flyToBounds(liveRef.current.getBounds(), { ...pad(), duration: 1.2 })
+  }
 
   useEffect(() => {
     if (!mapElRef.current) return
@@ -163,7 +191,8 @@ export function MineRegen() {
   const yearBefore = data?.date_before.slice(0, 4)
   const yearAfter = data?.date_after.slice(0, 4)
 
-  const overlay = view === 'swipe' && data && (
+  // The swipe handle belongs to the demo images, so hide it while the real mine is shown
+  const overlay = view === 'swipe' && data && !showLive && (
     <div className="pointer-events-none absolute inset-0 z-[5]">
       <div className="absolute inset-y-0 w-px bg-ink/90" style={{ left: `${split * 100}%` }} />
       <div
@@ -262,12 +291,26 @@ export function MineRegen() {
 
           <p className="note">Vegetation coming back does not prove that the soil or groundwater is safe.</p>
 
+          <LiveSatellitePanel
+            site="mine-real"
+            colour={THEME.land}
+            mapLabel="Show the real mine on the map"
+            shownOnMap={showLive}
+            onToggleMap={toggleLive}
+          />
+
           {mode === 'technical' && (
             <dl className="space-y-1 text-xs text-muted">
               <div><dt className="inline font-semibold text-ink">Before: </dt><dd className="inline">{data.date_before} ({data.cloud_pct_before}% cloud)</dd></div>
               <div><dt className="inline font-semibold text-ink">After: </dt><dd className="inline">{data.date_after} ({data.cloud_pct_after}% cloud)</dd></div>
               <div><dt className="inline font-semibold text-ink">Processing: </dt><dd className="inline">{data.processing}</dd></div>
             </dl>
+          )}
+          {mode === 'technical' && (
+            <p className="text-sm">
+              <Link to="/mineregen/labelling" className="link">Help label land cover</Link>
+              <span className="text-muted"> for the land-cover model (needs verified labels before it can be trained).</span>
+            </p>
           )}
         </>
       )}
