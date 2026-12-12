@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.supabase_auth import require_role
+from app.auth.supabase_auth import optional_user, require_role
 from app.db.models import LandcoverLabel
 from app.db.readonly import require_writable
 from app.db.session import get_db
@@ -48,12 +48,17 @@ class LabelIn(BaseModel):
 
 @router.get("/next")
 def next_point(
-    user: dict = Depends(require_role(*LABELLERS)),
+    user: Optional[dict] = Depends(optional_user),
     db: Session = Depends(get_db),
 ):
-    """The next point this person has not labelled, preferring points that already have one label."""
+    """The next point this person has not labelled, preferring points that already have one label.
+
+    Anyone may look (the point's class stays hidden); only signed-in labellers can save.
+    """
     counts = Counter(pid for (pid,) in db.query(LandcoverLabel.point_id).all())
-    mine = {pid for (pid,) in db.query(LandcoverLabel.point_id).filter(LandcoverLabel.labeller_sub == user["sub"]).all()}
+    mine = set()
+    if user is not None:
+        mine = {pid for (pid,) in db.query(LandcoverLabel.point_id).filter(LandcoverLabel.labeller_sub == user["sub"]).all()}
     open_points = [c for c in candidates() if c["point_id"] not in mine and counts[c["point_id"]] < 2]
     if not open_points:
         raise HTTPException(status_code=404, detail="Nothing left for you to label.")
