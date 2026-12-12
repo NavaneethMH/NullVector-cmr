@@ -49,13 +49,24 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
   const { mode } = useMode()
   const [data, setData] = useState<Forecast | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Which part of the timeline to show: everything, or only the past, the present or the future
+  const [view, setView] = useState<'all' | 'past' | 'present' | 'future'>('all')
 
   useEffect(() => {
     apiFetch<Forecast>(`/api/forecasts/${site}`).then(setData).catch((e: Error) => setError(e.message))
   }, [site])
 
   // Last three years of history (gaps kept), then the forecast, on one time axis
-  const rows = useMemo(() => (data ? chartRows(data, 36) : []), [data])
+  const allRows = useMemo(() => (data ? chartRows(data, 36) : []), [data])
+  const rows = useMemo(() => {
+    if (view === 'past') return allRows.filter((r) => r.observed !== undefined).map(({ month, observed }) => ({ month, observed }))
+    if (view === 'future') {
+      // The forecast months, joined to the last measured month
+      const firstFuture = allRows.findIndex((r) => r.forecast !== undefined)
+      return firstFuture < 0 ? [] : allRows.slice(firstFuture)
+    }
+    return allRows
+  }, [allRows, view])
 
   if (error) return <ErrorState message={`This forecast could not be loaded. ${error}`} />
   if (!data) return <LoadingState />
@@ -84,10 +95,37 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
         </p>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-md border border-line bg-surface p-0.5" role="group" aria-label="Time to show">
+          {(['all', 'past', 'present', 'future'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={`rounded px-3 py-1 text-sm font-semibold capitalize ${view === v ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
+            >
+              {v === 'all' ? 'All' : v[0].toUpperCase() + v.slice(1)}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-muted">
+          {view === 'past' && 'Measured history: the last three years of satellite passes.'}
+          {view === 'present' && 'The latest measured month.'}
+          {view === 'future' && (next ? 'Forecast for the next 6 months, with its likely range.' : 'No forecast is shown for this series.')}
+          {view === 'all' && 'Measured history and the forecast together.'}
+        </p>
+      </div>
+
+      {view === 'present' ? (
+        <PresentPanel data={data} fmt={fmt} />
+      ) : view === 'future' && !next ? (
+        <div className="panel p-4 text-sm text-muted">{data.forecast_withheld}</div>
+      ) : (
       <div className="panel p-4">
         <div className="mb-2 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
           <span className="flex items-center gap-2"><span className="h-0.5 w-5" style={{ background: colour }} aria-hidden />Measured ({data.variable})</span>
-          {next && (
+          {next && view !== 'past' && (
             <>
               <span className="flex items-center gap-2"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: THEME.ink }} aria-hidden />Forecast</span>
               <span className="flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-ink/15" aria-hidden />Likely range (8 in 10 past errors fell inside)</span>
@@ -116,6 +154,7 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
         </div>
         <p className="mt-2 text-xs text-muted">Gaps are months with no clear satellite pass (mostly monsoon cloud).</p>
       </div>
+      )}
 
       {excessAvg != null && (
         <div className="panel p-4 text-sm">
@@ -194,5 +233,36 @@ function ForecastSection({ site, colour }: { site: string; colour: string }) {
         </div>
       )}
     </section>
+  )
+}
+
+
+/** The latest measured month for a series, in plain figures. */
+function PresentPanel({ data, fmt }: { data: Forecast; fmt: (v: number | null | undefined) => string }) {
+  const latest = data.history[data.history.length - 1]
+  const yearAgo = data.history.find((h) => {
+    const [y, m] = latest.month.split('-').map(Number)
+    return h.month === `${y - 1}-${String(m).padStart(2, '0')}`
+  })
+  const unit = data.unit === 'ppb' ? ' ppb' : ''
+  return (
+    <div className="panel grid gap-4 p-4 text-sm sm:grid-cols-3">
+      <div>
+        <p className="text-muted">Latest measured month ({fmtMonth(latest.month)})</p>
+        <p className="readout text-3xl font-bold">{fmt(latest.value)}<span className="text-sm font-normal text-muted">{unit}</span></p>
+      </div>
+      <div>
+        <p className="text-muted">Clear satellite passes that month</p>
+        <p className="readout text-3xl font-bold">{latest.passes}</p>
+      </div>
+      <div>
+        <p className="text-muted">Same month a year earlier</p>
+        <p className="readout text-3xl font-bold">
+          {yearAgo ? fmt(yearAgo.value) : 'no clear pass'}
+          {yearAgo && <span className="text-sm font-normal text-muted">{unit}</span>}
+        </p>
+      </div>
+      <p className="text-xs text-muted sm:col-span-3">Latest clear pass: {fmtDate(data.latest_observation)}. {data.variable}.</p>
+    </div>
   )
 }
