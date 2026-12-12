@@ -14,3 +14,4 @@ cryptography==46.0.3
 psycopg2-binary==2.9.10
 pillow==11.1.0
 requests==2.34.2
+h5py==3.16.0

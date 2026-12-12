@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth.supabase_auth import validate_auth_config
 from app.db.migrate import run_migrations_if_enabled
 from app.models import HealthResponse
-from app.routes import aquatrace, dashboard, forecasts, labelling, live, methanemap, mineregen, optimisation, sites, terrascan
+from app.routes import aquatrace, dashboard, forecasts, labelling, live, place, methanemap, mineregen, optimisation, sites, terrascan
 
 load_dotenv()
 
@@ -42,6 +42,7 @@ app.include_router(terrascan.router)
 app.include_router(live.router)
 app.include_router(forecasts.router)
 app.include_router(labelling.router)
+app.include_router(place.router)
 
 
 @app.on_event("startup")
