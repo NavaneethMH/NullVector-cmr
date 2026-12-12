@@ -7,7 +7,7 @@ History is OBSERVED; forecasts are MODELLED. Test months were never seen during 
 
 - Place: Regional level: Sentinel-5P pixels 20-80 km from the Mittaganahalli-Bellahalli landfill, Bengaluru
 - Data: Sentinel-5P TROPOMI L2 CH4 (OFFL) via Microsoft Planetary Computer (Copernicus Sentinel data (free and open))
-- Months with data: 64; latest observation **2026-12-01** (10 days old)
+- Months with data: 64; latest observation **2026-12-01** (11 days old)
 - Test window: 2026-01 to 2026-12. Validation: forecasts 1-6 months ahead from each of the 24 months before the test window.
 - Chosen on validation error: **Trend + seasonal regression**
 
@@ -31,7 +31,7 @@ Limitations:
 
 - Place: Mining area #5748 in Maus et al. (2022), about 45 km², Ballari district, Karnataka
 - Data: Sentinel-2 L2A via Earth Search (Element 84); mine outline: Maus et al. 2022, doi:10.1594/PANGAEA.942325 (Copernicus Sentinel data (free and open); mine outline CC BY-SA 4.0)
-- Months with data: 94; latest observation **2026-12-01** (10 days old)
+- Months with data: 94; latest observation **2026-12-01** (11 days old)
 - Test window: 2026-01 to 2026-12. Validation: forecasts 1-6 months ahead from each of the 24 months before the test window.
 - Chosen on validation error: **Trend + seasonal regression**
 

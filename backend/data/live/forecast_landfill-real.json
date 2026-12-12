@@ -6,9 +6,9 @@
  "unit": "ppb",
  "source": "Sentinel-5P TROPOMI L2 CH4 (OFFL) via Microsoft Planetary Computer",
  "licence": "Copernicus Sentinel data (free and open)",
- "generated_at": "2026-12-11T23:47:17+00:00",
+ "generated_at": "2026-12-12T00:20:46+00:00",
  "latest_observation": "2026-12-01",
- "data_age_days": 10,
+ "data_age_days": 11,
  "stale": false,
  "evidence": {
   "history": "OBSERVED",

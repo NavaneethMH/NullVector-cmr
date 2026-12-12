@@ -6,9 +6,9 @@
  "unit": "NDVI",
  "source": "Sentinel-2 L2A via Earth Search (Element 84); mine outline: Maus et al. 2022, doi:10.1594/PANGAEA.942325",
  "licence": "Copernicus Sentinel data (free and open); mine outline CC BY-SA 4.0",
- "generated_at": "2026-12-11T23:47:15+00:00",
+ "generated_at": "2026-12-12T00:20:45+00:00",
  "latest_observation": "2026-12-01",
- "data_age_days": 10,
+ "data_age_days": 11,
  "stale": false,
  "evidence": {
   "history": "OBSERVED",
