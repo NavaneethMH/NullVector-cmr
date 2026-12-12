@@ -6,6 +6,7 @@ import { ErrorState, LoadingState } from '../components/States'
 import { SyntheticBanner } from '../components/SyntheticBanner'
 import { useMode } from '../context/ModeContext'
 import { useRegion } from '../context/RegionContext'
+import { useAuth } from '../context/AuthContext'
 import { LiveActivity } from '../components/LiveActivity'
 import { MODULES, evidenceLabel, moduleName } from '../lib/modules'
 import { Evidence, Intervention } from '../types'
@@ -24,6 +25,9 @@ interface OverviewData {
 export function Overview() {
   const { mode } = useMode()
   const { siteFor } = useRegion()
+  // Budget planning is for researchers, agencies and admins
+  const { role } = useAuth()
+  const canOptimise = role === 'researcher' || role === 'agency' || role === 'admin'
   const [data, setData] = useState<OverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -124,7 +128,7 @@ export function Overview() {
         <section>
           <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-2">
             <h2 className="text-xl font-bold">Highest-ranked fixes</h2>
-            <Link to="/optimise" className="link text-sm">Change budget or priorities</Link>
+            {canOptimise && <Link to="/optimise" className="link text-sm">Change budget or priorities</Link>}
           </div>
           <ol className="divide-y divide-line">
             {data.top_interventions.map((it) => (

@@ -26,9 +26,10 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   if (allowedRoles && !allowedRoles.includes(role)) {
     return (
       <div className="max-w-lg mx-auto p-8 text-center space-y-3">
-        <h1 className="text-2xl font-bold">You do not have access to this page</h1>
+        <h1 className="text-2xl font-bold">This page is for researchers</h1>
         <p className="text-sm text-muted">
-          Your role (<strong>{role}</strong>) cannot open it. Ask an administrator if you need access.
+          You are signed in as a <strong>{role}</strong>. Budget planning is available to researchers, agencies and
+          administrators.
         </p>
       </div>
     )

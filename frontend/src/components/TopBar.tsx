@@ -5,14 +5,16 @@ import { useAuth } from '../context/AuthContext'
 import { useMode } from '../context/ModeContext'
 import { LiveStatusBadge } from './LiveStatusBadge'
 
-const NAV = [
+// Pages limited to some roles carry the roles that may see them
+export const RESEARCH_ROLES = ['researcher', 'agency', 'admin'] as const
+const NAV: { to: string; label: string; roles?: readonly string[] }[] = [
   { to: '/explore', label: 'Explore' },
   { to: '/overview', label: 'Overview' },
   { to: '/aquatrace', label: 'AquaTrace' },
   { to: '/methanemap', label: 'MethaneMap' },
   { to: '/mineregen', label: 'MineRegen' },
   { to: '/trends', label: 'Trends' },
-  { to: '/optimise', label: 'Optimise' },
+  { to: '/optimise', label: 'Optimise', roles: RESEARCH_ROLES },
   { to: '/terrascan', label: 'TerraScan' },
   { to: '/about', label: 'About' },
 ]
@@ -41,6 +43,7 @@ function ModeToggle() {
 
 export function TopBar() {
   const { role, isDemoMode, logout } = useAuth()
+  const nav = NAV.filter((item) => !item.roles || item.roles.includes(role))
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -63,7 +66,7 @@ export function TopBar() {
             TerraSentinel
           </NavLink>
           <nav className="hidden items-center gap-4 whitespace-nowrap xl:flex" aria-label="Main">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <NavLink key={item.to} to={item.to} className={linkClass}>
                 {item.label}
               </NavLink>
@@ -96,7 +99,7 @@ export function TopBar() {
       {menuOpen && (
         <div id="mobile-menu" className="border-t border-line px-4 pb-4 xl:hidden">
           <nav className="grid grid-cols-2 gap-x-4 sm:grid-cols-4" aria-label="Main">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

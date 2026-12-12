@@ -16,6 +16,7 @@ import { MineRegen } from './pages/MineRegen'
 import { Optimise } from './pages/Optimise'
 import { Overview } from './pages/Overview'
 import { Trends } from './pages/Trends'
+import { RESEARCH_ROLES } from './components/TopBar'
 import { Labelling } from './pages/Labelling'
 import { Register } from './pages/Register'
 import { TerraScan } from './pages/TerraScan'
@@ -50,7 +51,7 @@ export default function App() {
             <Route path="/mineregen" element={<ProtectedRoute><Layout><MineRegen /></Layout></ProtectedRoute>} />
             <Route path="/mineregen/labelling" element={<ProtectedRoute><Layout><Labelling /></Layout></ProtectedRoute>} />
             <Route path="/trends" element={<ProtectedRoute><Layout><Trends /></Layout></ProtectedRoute>} />
-            <Route path="/optimise" element={<ProtectedRoute><Layout><Optimise /></Layout></ProtectedRoute>} />
+            <Route path="/optimise" element={<ProtectedRoute allowedRoles={[...RESEARCH_ROLES]}><Layout><Optimise /></Layout></ProtectedRoute>} />
             <Route path="/terrascan" element={<ProtectedRoute><Layout><TerraScan /></Layout></ProtectedRoute>} />
             <Route path="/explore" element={<ProtectedRoute><Layout><Suspense fallback={<LoadingState />}><Explore /></Suspense></Layout></ProtectedRoute>} />
             {/* The old 3D map page became Explore */}
