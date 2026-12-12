@@ -5,7 +5,7 @@ import { BASE, close, enterDemo, newVisitor } from './helpers.mjs'
 
 after(close)
 
-const PAGES = ['/explore', '/overview', '/aquatrace', '/methanemap', '/mineregen', '/trends', '/optimise', '/terrascan', '/about']
+const PAGES = ['/explore', '/place', '/overview', '/aquatrace', '/methanemap', '/mineregen', '/trends', '/optimise', '/terrascan', '/about']
 
 test('every page fits a phone screen without errors', async () => {
   const { page, problems } = await newVisitor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })

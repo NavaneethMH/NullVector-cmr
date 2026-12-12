@@ -9,6 +9,7 @@ import { LiveStatusBadge } from './LiveStatusBadge'
 export const RESEARCH_ROLES = ['researcher', 'agency', 'admin'] as const
 const NAV: { to: string; label: string; roles?: readonly string[] }[] = [
   { to: '/explore', label: 'Explore' },
+  { to: '/place', label: 'My place' },
   { to: '/overview', label: 'Overview' },
   { to: '/aquatrace', label: 'AquaTrace' },
   { to: '/methanemap', label: 'MethaneMap' },
