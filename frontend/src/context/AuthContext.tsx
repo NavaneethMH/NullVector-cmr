@@ -92,7 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { role } },
+      // The confirmation link returns here (the address must be in Supabase's allowed redirect URLs)
+      options: { data: { role }, emailRedirectTo: `${window.location.origin}/login` },
     })
     // With email confirmation on, Supabase creates the account but gives no session until the link is clicked
     return { error: error ? error.message : null, needsConfirmation: !error && !data.session }

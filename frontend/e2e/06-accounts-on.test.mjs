@@ -19,7 +19,8 @@ test('with accounts on, visitors can still try the demo', { skip }, async () => 
 test('signing up when Supabase asks for email confirmation tells the person to check their email', { skip }, async () => {
   const { page, problems } = await newVisitor()
   // Fake Supabase: account created, but no session until the email is confirmed
-  await page.route('**/auth/v1/signup**', (route) =>
+  let signupUrl = ''
+  await page.route('**/auth/v1/signup**', (route) => (signupUrl = route.request().url()) &&
     route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ id: 'u-1', email: USER.email, confirmation_sent_at: new Date().toISOString(), identities: [{}] }) }))
   await page.goto(`${BASE}/register`)
@@ -29,5 +30,7 @@ test('signing up when Supabase asks for email confirmation tells the person to c
   const msg = page.getByRole('status').filter({ hasText: /email/i })
   await msg.waitFor({ timeout: 5000 })
   assert.match(await msg.innerText(), /check your email|confirm/i)
+  // The confirmation link should bring them back to this site's sign-in page, not localhost
+  assert.match(decodeURIComponent(signupUrl), new RegExp(`redirect_to=${BASE}/login`))
   assert.deepEqual(problems, [])
 })
