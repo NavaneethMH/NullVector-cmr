@@ -34,7 +34,9 @@ def client(monkeypatch):
 
 
 def as_user(sub, role="researcher"):
-    app.dependency_overrides[supabase_auth.verify_supabase_token] = lambda: {"sub": sub, "role": role, "auth_mode": "supabase"}
+    user = {"sub": sub, "role": role, "auth_mode": "supabase"}
+    app.dependency_overrides[supabase_auth.verify_supabase_token] = lambda: user
+    app.dependency_overrides[supabase_auth.optional_user] = lambda: user
 
 
 def test_the_next_point_hides_the_candidate_class(client):
@@ -91,3 +93,13 @@ def test_training_is_refused_until_every_class_is_ready(client):
 def _reset_user():
     yield
     app.dependency_overrides.pop(supabase_auth.verify_supabase_token, None)
+    app.dependency_overrides.pop(supabase_auth.optional_user, None)
+
+
+def test_with_accounts_on_anyone_can_view_points_but_only_researchers_save(client, monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    app.dependency_overrides.pop(supabase_auth.verify_supabase_token, None)
+    app.dependency_overrides.pop(supabase_auth.optional_user, None)
+    r = client.get("/api/mineregen/labelling/next")  # no token: a demo visitor
+    assert r.status_code == 200 and "point_id" in r.json()
+    assert client.post(f"/api/mineregen/labelling/{r.json()['point_id']}", json={"label": "water"}).status_code == 401

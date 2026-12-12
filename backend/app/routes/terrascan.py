@@ -7,7 +7,7 @@ import requests
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from PIL import ExifTags, Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
-from app.auth.supabase_auth import verify_supabase_token
+from app.auth.supabase_auth import optional_user, verify_supabase_token
 from app.data_access import load_sites
 from app.db.models import TerraScanSubmission
 from app.db.readonly import is_read_only
@@ -90,7 +90,7 @@ async def screen_photo(
     lon: float = Form(..., ge=-180.0, le=180.0),
     location_confirmed: bool = Form(...),
     notes: Optional[str] = Form(default=None),
-    user: dict = Depends(verify_supabase_token),
+    user: Optional[dict] = Depends(optional_user),
     db: Optional[Session] = Depends(get_optional_db),
 ):
     if not location_confirmed:
@@ -123,8 +123,12 @@ async def screen_photo(
 
     # Keep a record and the photo only where that is really possible
     submission_id = f"TS-{uuid.uuid4().hex[:12]}"
-    saved = db is not None and not is_read_only()
-    storage_path, storage_note = (None, "This copy does not keep submissions, so the photo was not kept after screening.")
+    saved = db is not None and not is_read_only() and user is not None
+    if user is None:
+        storage_note = "Sign in to keep your photos and screenings; this photo was not kept."
+    else:
+        storage_note = "This copy does not keep submissions, so the photo was not kept after screening."
+    storage_path = None
     if saved:
         storage_path, storage_note = store_photo(user["sub"], submission_id, raw, fmt)
         db.add(TerraScanSubmission(

@@ -43,7 +43,9 @@ def client(monkeypatch):
 
 
 def as_user(sub):
-    app.dependency_overrides[supabase_auth.verify_supabase_token] = lambda: {"sub": sub, "role": "citizen", "auth_mode": "supabase"}
+    user = {"sub": sub, "role": "citizen", "auth_mode": "supabase"}
+    app.dependency_overrides[supabase_auth.verify_supabase_token] = lambda: user
+    app.dependency_overrides[supabase_auth.optional_user] = lambda: user
 
 
 def screen(client, lat="15.17", lon="76.67"):
@@ -112,6 +114,7 @@ def test_the_record_keeps_where_the_photo_says_it_was_taken(client):
 def _reset_user():
     yield
     app.dependency_overrides.pop(supabase_auth.verify_supabase_token, None)
+    app.dependency_overrides.pop(supabase_auth.optional_user, None)
 
 
 def test_only_the_owner_gets_a_short_lived_photo_link(client, monkeypatch):
@@ -139,3 +142,13 @@ def test_only_the_owner_gets_a_short_lived_photo_link(client, monkeypatch):
     assert link["url"].startswith("https://example.supabase.co/storage/v1/object/sign/") and link["expires_in_seconds"] == 300
     as_user("bob")
     assert client.get(f"/api/terrascan/submissions/{sid}/photo").status_code == 404
+
+
+def test_with_accounts_switched_on_a_visitor_can_still_screen_but_nothing_is_kept(client, monkeypatch):
+    # Sign-in configured: demo visitors send no token
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    r = screen(client)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["submission_id"] is None and body["photo_stored"] is False
+    assert "sign in" in body["storage_note"].lower()
