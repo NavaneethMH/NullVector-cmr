@@ -152,6 +152,17 @@ npm run dev
 
 Open http://localhost:5173. Vite proxies `/api` to `http://127.0.0.1:8000`.
 
+If port 8000 is already used by another service, run the backend on a free port and point the
+proxy at it:
+
+```powershell
+# backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8010
+# frontend (PowerShell)
+$env:VITE_BACKEND_TARGET = "http://127.0.0.1:8010"
+npm run dev
+```
+
 ## 6. Testing
 
 ```powershell
